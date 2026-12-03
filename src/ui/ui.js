@@ -1,5 +1,5 @@
 // DOM overlay: title, HUD, narration, chapter cards, menus, death & ending screens.
-import { t, onLangChange } from '../i18n/index.js';
+import { t, lang, onLangChange } from '../i18n/index.js';
 
 const h = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -319,25 +319,41 @@ export class UI {
     this._toastT = setTimeout(() => this.toastEl.classList.add('hidden'), dur * 1000);
   }
 
+  // Each line is a string-table key, or { key, dur } where optional `dur` (seconds, or { [lang]: sec })
+  // overrides the fixed 1.9s per-line step when a translation needs more time to read.
   narrate(lines) {
-    clearTimeout(this._narrT);
+    this._clearNarrTimers();
     this.narrEl.innerHTML = '';
-    const ps = lines.map((l) => {
-      const p = h('p', '', l);
+    const cur = lang();
+    const entries = lines.map((l) => {
+      const spec = typeof l === 'string' ? { key: l } : l;
+      const dur = typeof spec.dur === 'number' ? spec.dur : spec.dur?.[cur];
+      const p = h('p', '', t(spec.key));
       this.narrEl.appendChild(p);
-      return p;
+      return { p, dur: dur ?? 1.9 };
     });
-    ps.forEach((p, i) => setTimeout(() => p.classList.add('on'), 300 + i * 1900));
-    const total = 300 + lines.length * 1900 + 3800;
-    this._narrT = setTimeout(() => ps.forEach((p) => p.classList.remove('on')), total);
+    let delay = 300;
+    this._narrTs = entries.map(({ p, dur }) => {
+      const id = setTimeout(() => p.classList.add('on'), delay);
+      delay += dur * 1000;
+      return id;
+    });
+    this._narrTs.push(setTimeout(() => entries.forEach(({ p }) => p.classList.remove('on')), delay + 3800));
+  }
+
+  _clearNarrTimers() {
+    this._narrTs?.forEach((id) => clearTimeout(id));
+    this._narrTs = null;
   }
 
   clearNarration() {
+    this._clearNarrTimers();
     this.narrEl.querySelectorAll('p').forEach((p) => p.classList.remove('on'));
   }
 
   chapter(c) {
-    this.chapEl.innerHTML = `<div class="c-num">${c.num}</div><div class="c-name">${c.name}</div><div class="c-rule"></div><div class="c-sub" style="margin-top:14px">${c.sub}</div>`;
+    const sub = lang() === 'en' ? '' : `<div class="c-sub" style="margin-top:14px">${c.sub}</div>`;
+    this.chapEl.innerHTML = `<div class="c-num">${t(c.num)}</div><div class="c-name">${t(c.name)}</div><div class="c-rule"></div>${sub}`;
     this.chapEl.classList.remove('on');
     void this.chapEl.offsetWidth;
     this.chapEl.classList.add('on');

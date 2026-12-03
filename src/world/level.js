@@ -152,25 +152,27 @@ export const CAMERA_KEYS = [
   [535, 14.5, 1.8, 2.3], [700, 14.5, 1.9, 2.3], [730, 17.5, 2.4, 3.6], [880, 19, 3.2, 3.0], [960, 19, 3.2, 3.0],
 ];
 
+// `num` and `name` are string-table keys; `sub` is the fixed uppercase English subtitle (omitted in English UI).
 export const CHAPTERS = [
-  { x: -1, num: '第一章', name: '林　緣', sub: 'THE FOREST EDGE' },
-  { x: 198, num: '第二章', name: '沉　村', sub: 'THE DROWNED VILLAGE' },
-  { x: 394, num: '第三章', name: '斷　橋', sub: 'THE BROKEN BRIDGE' },
-  { x: 529, num: '第四章', name: '螢　窟', sub: 'THE FIREFLY CAVE' },
-  { x: 723, num: '終　章', name: '燈　塔', sub: 'THE LIGHTHOUSE' },
+  { x: -1, num: 'chapter.1.num', name: 'chapter.1.name', sub: 'THE FOREST EDGE' },
+  { x: 198, num: 'chapter.2.num', name: 'chapter.2.name', sub: 'THE DROWNED VILLAGE' },
+  { x: 394, num: 'chapter.3.num', name: 'chapter.3.name', sub: 'THE BROKEN BRIDGE' },
+  { x: 529, num: 'chapter.4.num', name: 'chapter.4.name', sub: 'THE FIREFLY CAVE' },
+  { x: 723, num: 'chapter.5.num', name: 'chapter.5.name', sub: 'THE LIGHTHOUSE' },
 ];
 
+// Each line is a string-table key, or { key, dur } to override the default display step (seconds, or { [lang]: sec }).
 export const NARRATION = [
-  { x: 3, lines: ['世界沉入長夜，已經很久了。', '燈塔熄滅的那一晚，暗影從海上來。'] },
-  { x: 36, lines: ['我是最後一個守燈人。'] },
-  { x: 128, lines: ['燈油會耗盡。', '螢火，是林間僅存的光。'] },
-  { x: 199, lines: ['這裡曾經有人。', '他們點著燈，等船回來。'] },
-  { x: 233, lines: ['暗影畏懼光。', '但光，也會引來牠們。'] },
-  { x: 402, lines: ['燈塔就在群山的另一邊。'] },
-  { x: 532, lines: ['山腹裡沒有月光。', '只有我手中這一點。'] },
-  { x: 559, lines: ['有些路，只在光裡存在。'] },
-  { x: 726, lines: ['海的聲音。', '燈塔，就在前方。'] },
-  { x: 884, lines: ['點亮它。'] },
+  { x: 3, lines: ['narr.1.1', 'narr.1.2'] },
+  { x: 36, lines: ['narr.2.1'] },
+  { x: 128, lines: ['narr.3.1', 'narr.3.2'] },
+  { x: 199, lines: ['narr.4.1', 'narr.4.2'] },
+  { x: 233, lines: ['narr.5.1', 'narr.5.2'] },
+  { x: 402, lines: ['narr.6.1'] },
+  { x: 532, lines: ['narr.7.1', 'narr.7.2'] },
+  { x: 559, lines: ['narr.8.1'] },
+  { x: 726, lines: ['narr.9.1', 'narr.9.2'] },
+  { x: 884, lines: ['narr.10.1'] },
 ];
 
 // Language-independent: `action` picks the key icons (see keyLabel in ui.js), `text` is a string-table key.

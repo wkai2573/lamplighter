@@ -607,7 +607,7 @@ export class Game {
     const p = this.player, ch = this.chase;
     if (!ch.done && !ch.active && p.x > CHASE.trigger && this.state === 'play' && !p.dead) {
       ch.active = true;
-      this.ui.narrate(['——跑。']);
+      this.ui.narrate(['chase.run']);
       this.audio.music.setMood('chase');
     }
     const caught = this.shadows.updateGiant(dt, t, p, ch.active && !this.ending);

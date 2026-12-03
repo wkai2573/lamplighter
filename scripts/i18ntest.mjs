@@ -454,6 +454,252 @@ for (const lang of ['zh-Hant', 'en', 'ja']) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- chapters, narration and chase prompt
+const chapterState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.chapter');
+    if (!el || !el.children.length) return null;
+    const subEl = el.querySelector('.c-sub');
+    return {
+      on: el.classList.contains('on'),
+      num: el.querySelector('.c-num')?.textContent ?? null,
+      name: el.querySelector('.c-name')?.textContent ?? null,
+      sub: subEl ? subEl.textContent : null,
+    };
+  });
+const narrState = (page) =>
+  page.evaluate(() => {
+    const ps = [...document.querySelectorAll('.narr p')];
+    if (!ps.length) return null;
+    return ps.map((p) => ({ text: p.textContent, on: p.classList.contains('on') }));
+  });
+
+const CHAPTERS_EXPECT = {
+  'zh-Hant': [
+    [0, { num: '第一章', name: '林　緣', sub: 'THE FOREST EDGE' }],
+    [199, { num: '第二章', name: '沉　村', sub: 'THE DROWNED VILLAGE' }],
+    [395, { num: '第三章', name: '斷　橋', sub: 'THE BROKEN BRIDGE' }],
+    [530, { num: '第四章', name: '螢　窟', sub: 'THE FIREFLY CAVE' }],
+    [724, { num: '終　章', name: '燈　塔', sub: 'THE LIGHTHOUSE' }],
+  ],
+  en: [
+    [0, { num: 'Chapter I', name: 'The Forest Edge', sub: null }],
+    [199, { num: 'Chapter II', name: 'The Drowned Village', sub: null }],
+    [395, { num: 'Chapter III', name: 'The Broken Bridge', sub: null }],
+    [530, { num: 'Chapter IV', name: 'The Firefly Cave', sub: null }],
+    [724, { num: 'Final Chapter', name: 'The Lighthouse', sub: null }],
+  ],
+  ja: [
+    [0, { num: '第一章', name: '林　縁', sub: 'THE FOREST EDGE' }],
+    [199, { num: '第二章', name: '沈んだ村', sub: 'THE DROWNED VILLAGE' }],
+    [395, { num: '第三章', name: '落ちた橋', sub: 'THE BROKEN BRIDGE' }],
+    [530, { num: '第四章', name: '蛍　窟', sub: 'THE FIREFLY CAVE' }],
+    [724, { num: '終　章', name: '灯　台', sub: 'THE LIGHTHOUSE' }],
+  ],
+};
+
+// [chapterIdx, [[x, expected lines], ...]] — grouped by chapter so each chapter card's 5.5s cooldown is waited once
+const NARR_EXPECT = {
+  'zh-Hant': [
+    [0, [
+      [4, ['世界沉入長夜，已經很久了。', '燈塔熄滅的那一晚，暗影從海上來。']],
+      [37, ['我是最後一個守燈人。']],
+      [129, ['燈油會耗盡。', '螢火，是林間僅存的光。']],
+    ]],
+    [1, [
+      [200, ['這裡曾經有人。', '他們點著燈，等船回來。']],
+      [234, ['暗影畏懼光。', '但光，也會引來牠們。']],
+    ]],
+    [2, [
+      [502, ['燈塔就在群山的另一邊。']],
+    ]],
+    [3, [
+      [533, ['山腹裡沒有月光。', '只有我手中這一點。']],
+      [560, ['有些路，只在光裡存在。']],
+    ]],
+    [4, [
+      [727, ['海的聲音。', '燈塔，就在前方。']],
+      [773, ['——跑。']],
+      [885, ['點亮它。']],
+    ]],
+  ],
+  en: [
+    [0, [
+      [4, ['The world sank into the long night ages ago.', 'The night the Lighthouse went out, the Shadows came from the sea.']],
+      [37, ['I am the last Lamplighter.']],
+      [129, ['The oil will run dry.', 'Fireflies are the last light in these woods.']],
+    ]],
+    [1, [
+      [200, ['People lived here once.', 'They kept lights burning, waiting for ships to return.']],
+      [234, ['The Shadows fear the light.', 'Yet light draws them near.']],
+    ]],
+    [2, [
+      [502, ['The Lighthouse stands beyond the mountains.']],
+    ]],
+    [3, [
+      [533, ['No moonlight reaches inside the mountain.', 'Only this small light in my hand.']],
+      [560, ['Some paths exist only in the light.']],
+    ]],
+    [4, [
+      [727, ['The sound of the sea.', 'The Lighthouse is just ahead.']],
+      [773, ['—Run.']],
+      [885, ['Light it.']],
+    ]],
+  ],
+  ja: [
+    [0, [
+      [4, ['世界が長い夜に沈んで、もう久しい。', '灯台の火が消えた夜、影は海からやって来た。']],
+      [37, ['私は最後の灯守り。']],
+      [129, ['油はやがて尽きる。', '蛍は、森に残された最後の光。']],
+    ]],
+    [1, [
+      [200, ['かつて、ここにも人がいた。', '明かりを灯し、船の帰りを待っていた。']],
+      [234, ['影は光を恐れる。', 'だが、光は影を呼び寄せもする。']],
+    ]],
+    [2, [
+      [502, ['灯台は、山並みの向こうにある。']],
+    ]],
+    [3, [
+      [533, ['山の奥には、月明かりも届かない。', 'あるのは、この手の中の小さな光だけ。']],
+      [560, ['光の中にしか、現れない道がある。']],
+    ]],
+    [4, [
+      [727, ['海の音。', '灯台は、もう目の前。']],
+      [773, ['——走れ。']],
+      [885, ['火を灯せ。']],
+    ]],
+  ],
+};
+
+for (const lang of ['zh-Hant', 'en', 'ja']) {
+  const { ctx, page, logs } = await open({ query: '?skip=1&x=0', navLangs: NAV[lang] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  for (const [ci, narrs] of NARR_EXPECT[lang]) {
+    const [cx, cWant] = CHAPTERS_EXPECT[lang][ci];
+    if (ci > 0) await page.evaluate((px) => window.__game.placePlayer(px), cx);
+    const ch = await waitFor(async () => {
+      const s = await chapterState(page);
+      return s && s.on && s.num === cWant.num && s.name === cWant.name ? s : null;
+    }, 3000);
+    const actualCh = await chapterState(page);
+    check(
+      `章節卡 ${ci + 1}（${lang}）`,
+      !!ch && ch.sub === cWant.sub,
+      JSON.stringify(actualCh),
+    );
+    if (lang === 'en') {
+      check(`章節卡 ${ci + 1}（en）不顯示副標且無全形空格`, actualCh?.sub === null && !JSON.stringify(actualCh).includes('　'), JSON.stringify(actualCh));
+    }
+    if (ci === 0) {
+      await sleep(1400);
+      await page.screenshot({ path: `shots/i18n_chapter_${lang}.png` });
+    }
+    // let the 5.5s chapter-card breathing window finish before checking this chapter's narration lines
+    await sleep(ci === 0 ? 4500 : 5800);
+    for (const [nx, wantLines] of narrs) {
+      await page.evaluate((px) => window.__game.placePlayer(px), nx);
+      const got = await waitFor(async () => {
+        const s = await narrState(page);
+        return s && JSON.stringify(s.map((l) => l.text)) === JSON.stringify(wantLines) ? s : null;
+      }, 3000);
+      const actualNarr = (await narrState(page))?.map((l) => l.text);
+      check(`旁白 x=${nx}（${lang}）`, !!got, JSON.stringify(actualNarr));
+      if (lang === 'en') {
+        check(`旁白 x=${nx}（en）不使用全形空格`, !!actualNarr && !actualNarr.join('').includes('　'), JSON.stringify(actualNarr));
+      }
+    }
+  }
+  check(`章節卡與旁白: 無頁面錯誤（${lang}）`, logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// switching language mid-playback must not interrupt or replace the active chapter card or narration;
+// the next chapter card / narration uses the new language, and optional duration overrides work
+{
+  const { ctx, page, logs } = await open({ query: '?skip=1&x=0', navLangs: ['zh-TW'] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  const chBefore = await waitFor(async () => {
+    const s = await chapterState(page);
+    return s && s.on ? s : null;
+  });
+  check('語言切換不中斷: 播放中的章節卡為中文', chBefore?.num === '第一章' && chBefore?.name === '林　緣' && chBefore?.sub === 'THE FOREST EDGE', JSON.stringify(chBefore));
+  // pause and switch zh-Hant → en while chapter card is visible
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await choose(page, 1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight');
+  await sleep(300);
+  const chAfter = await chapterState(page);
+  check('語言切換不中斷: 播放中的章節卡不被替換', JSON.stringify(chAfter) === JSON.stringify(chBefore), JSON.stringify(chAfter));
+  await page.keyboard.press('Escape');
+  await sleep(400);
+  await page.keyboard.press('Enter'); // resume
+  // wait for chapter card cooldown so Narration 1 triggers in the newly chosen English
+  await sleep(5800);
+  await page.evaluate(() => window.__game.placePlayer(4));
+  const nBefore = await waitFor(async () => {
+    const s = await narrState(page);
+    return s && s[0]?.on ? s : null;
+  }, 4000);
+  const enNarr1 = NARR_EXPECT.en[0][1][0][1];
+  check('語言切換不中斷: 下一則旁白改用英文', JSON.stringify(nBefore?.map((l) => l.text)) === JSON.stringify(enNarr1), JSON.stringify(nBefore));
+  // pause and switch en → ja while Narration 1 is visible
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await choose(page, 1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight');
+  await sleep(300);
+  const nAfter = await narrState(page);
+  check('語言切換不中斷: 播放中的旁白不被替換', JSON.stringify(nAfter?.map((l) => l.text)) === JSON.stringify(enNarr1), JSON.stringify(nAfter));
+  await page.keyboard.press('Escape');
+  await sleep(400);
+  await page.keyboard.press('Enter'); // resume
+  await page.evaluate(() => window.__game.placePlayer(37));
+  const nNext = await waitFor(async () => {
+    const s = await narrState(page);
+    return s && s[0]?.text === NARR_EXPECT.ja[0][1][1][1][0] ? s : null;
+  }, 3000);
+  check('語言切換不中斷: 再下一則旁白改用日文', !!nNext, JSON.stringify(await narrState(page)));
+  await page.evaluate(() => window.__game.placePlayer(199));
+  const chNext = await waitFor(async () => {
+    const s = await chapterState(page);
+    return s && s.num === '第二章' && s.name === '沈んだ村' ? s : null;
+  }, 3000);
+  check('語言切換不中斷: 下一個章節卡改用日文', !!chNext && chNext.sub === 'THE DROWNED VILLAGE', JSON.stringify(await chapterState(page)));
+
+  // optional duration override: move back to x=-1.2 so level triggers do not overwrite our test narration
+  await page.evaluate(() => window.__game.placePlayer(-1.2));
+  await page.evaluate(() => window.__game.ui.narrate(['narr.1.1', 'narr.1.2']));
+  await sleep(1000);
+  let ns = await narrState(page);
+  check('旁白秒數預設: 1 秒時第二行尚未顯示', ns?.[0]?.on === true && ns?.[1]?.on === false, JSON.stringify(ns));
+  await sleep(1500);
+  ns = await narrState(page);
+  check('旁白秒數預設: 2.5 秒時第二行已顯示', ns?.[1]?.on === true, JSON.stringify(ns));
+
+  await page.evaluate(() => window.__game.ui.narrate([{ key: 'narr.1.1', dur: 0.4 }, 'narr.1.2']));
+  await sleep(1000);
+  ns = await narrState(page);
+  check('旁白秒數覆寫（數字）: 1 秒時第二行已提前顯示', ns?.[0]?.on === true && ns?.[1]?.on === true, JSON.stringify(ns));
+
+  await page.evaluate(() => window.__game.ui.narrate([{ key: 'narr.1.1', dur: { en: 0.4 } }, 'narr.1.2']));
+  await sleep(1000);
+  ns = await narrState(page);
+  check('旁白秒數覆寫（指定語言，目前為 ja）: 仍沿用預設 1.9 秒', ns?.[0]?.on === true && ns?.[1]?.on === false, JSON.stringify(ns));
+
+  await page.evaluate(() => window.__game.ui.narrate([{ key: 'narr.1.1', dur: { ja: 0.4 } }, 'narr.1.2']));
+  await sleep(1000);
+  ns = await narrState(page);
+  check('旁白秒數覆寫（指定語言符合 ja）: 1 秒時第二行已提前顯示', ns?.[0]?.on === true && ns?.[1]?.on === true, JSON.stringify(ns));
+
+  check('語言切換與旁白秒數: 無頁面錯誤', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} 項失敗` : '\n全部通過');
 process.exit(failed ? 1 : 0);
