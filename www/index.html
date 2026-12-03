@@ -4,9 +4,42 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>守燈人 · The Lamplighter</title>
-<meta name="description" content="守燈人：一段提著燈穿越長夜的 2.5D 橫向冒險。" />
+<meta name="description" content="守燈人：一段提著燈穿越長夜的 2.5D 橫向冒險。 The Lamplighter: a 2.5D side-scrolling journey through the long night, lantern in hand." />
 <meta property="og:title" content="守燈人 · The Lamplighter" />
-<meta property="og:description" content="提著燈穿越長夜的 2.5D 橫向冒險，點亮石燈、驅散暗影，一路走到燈塔。" />
+<meta property="og:description" content="提著燈穿越長夜的 2.5D 橫向冒險，點亮石燈、驅散暗影，一路走到燈塔。 Carry a lantern through the long night: light the stone lanterns, drive back the Shadows, and reach the Lighthouse." />
+<script>
+// Picks the language before the bundle loads: ?lang= → saved setting → browser preference list → English.
+// The bundle reads the result from <html lang> and calls __pageLang again when the player switches.
+(function () {
+  var PAGE = {
+    'zh-Hant': { title: '守燈人 · The Lamplighter', lt: '守燈人', msg: '點燃燈芯……' },
+    en: { title: 'The Lamplighter · 守燈人', lt: 'The Lamplighter', msg: 'Lighting the wick…' },
+    ja: { title: '灯守り · The Lamplighter', lt: '灯守り', msg: '灯芯に火をともす……' }
+  };
+  function pick(v) {
+    v = String(v || '').toLowerCase();
+    if (v.indexOf('zh') === 0) return 'zh-Hant';
+    if (v.indexOf('ja') === 0) return 'ja';
+    if (v.indexOf('en') === 0) return 'en';
+    return null;
+  }
+  function saved() {
+    try { return (JSON.parse(localStorage.getItem('lamplighter.settings')) || {}).lang; } catch (e) { return null; }
+  }
+  var code = pick(new URLSearchParams(location.search).get('lang')) || pick(saved());
+  var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+  for (var i = 0; !code && i < prefs.length; i++) code = pick(prefs[i]);
+  window.__pageLang = function (c) {
+    var p = PAGE[c];
+    document.documentElement.lang = c;
+    document.title = p.title;
+    var lt = document.querySelector('#loading .lt'), msg = document.querySelector('#loading .lmsg');
+    if (lt) lt.textContent = p.lt;
+    if (msg) msg.textContent = p.msg;
+  };
+  window.__pageLang(code || 'en');
+})();
+</script>
 <meta property="og:image" content="thumb.webp" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23090b0f%27/%3E%3Cpath d=%27M16 5Q22 15 16 26Q10 15 16 5Z%27 fill=%27%23ffb46b%27/%3E%3Cpath d=%27M16 12Q19 18 16 23Q13 18 16 12Z%27 fill=%27%23fff0c8%27/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +51,7 @@
   <div id="game"></div>
   <div id="ui"></div>
   <div id="loading"><div class="lt">守燈人</div><div class="lbar"><i></i></div><div class="lmsg">點燃燈芯……</div></div>
+  <script>__pageLang(document.documentElement.lang);</script>
   <script src="app.js"></script>
   <!--DEV--><script>if (location.hostname === 'localhost') new EventSource('/esbuild').addEventListener('change', () => location.reload());</script><!--/DEV-->
 </body>

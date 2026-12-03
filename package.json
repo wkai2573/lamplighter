@@ -9,7 +9,8 @@
     "build": "bun scripts/build.mjs",
     "preview": "bun scripts/serve.mjs dist 8080",
     "test:bot": "bun scripts/bot.mjs -1 905",
-    "test:chase": "bun scripts/chasebot.mjs"
+    "test:chase": "bun scripts/chasebot.mjs",
+    "test:i18n": "bun scripts/i18ntest.mjs"
   },
   "dependencies": {
     "three": "0.186.1"

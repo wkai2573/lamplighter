@@ -1,4 +1,6 @@
 // DOM overlay: title, HUD, narration, chapter cards, menus, death & ending screens.
+import { t, onLangChange } from '../i18n/index.js';
+
 const h = (tag, cls, html) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -20,6 +22,7 @@ export class UI {
     this.menuStack = [];
     this.navCb = null;
     this.padPrev = {};
+    // no default for `lang`: it exists only once the player picks one, otherwise the first save would freeze detection
     this.settings = { master: 0.85, music: 0.7, sfx: 0.9, amb: 0.9, quality: 'high', shake: true };
     try {
       const s = JSON.parse(localStorage.getItem('lamplighter.settings') || 'null');
@@ -27,6 +30,17 @@ export class UI {
     } catch {}
     this.build();
     addEventListener('keydown', (e) => this.onKey(e));
+    onLangChange(() => this.applyLang());
+  }
+
+  // Redraw the text that stays on screen; one-off text (narration, toasts…) picks the language up next time.
+  applyLang() {
+    this.title.querySelector('.t-main').textContent = t('title.main');
+    this.title.querySelector('.t-sub').textContent = t('title.sub');
+    this.title.querySelector('.t-foot').innerHTML = t('title.foot');
+    // the title menu stays visible behind a panel opened from it, so redraw it too
+    if (this.titleMenu && this.titleMenu !== this.menu) this.renderMenu(this.titleMenu);
+    this.renderMenu();
   }
 
   saveSettings() {
@@ -66,14 +80,15 @@ export class UI {
 
     // title
     this.title = h('div', 'layer fade', `
-      <div class="t-main">守燈人</div>
-      <div class="t-sub">The Lamplighter</div>
+      <div class="t-main"></div>
+      <div class="t-sub"></div>
       <div class="t-rule"></div>
       <div class="menu"></div>
-      <div class="t-foot">建議使用 <b>電腦</b> 與 <b>耳機</b> 遊玩　·　支援手把　·　<b>M</b> 靜音</div>`);
+      <div class="t-foot"></div>`);
     this.title.id = 'title';
     this.title.classList.add('hidden');
     r.appendChild(this.title);
+    this.applyLang();
 
     this.panel = h('div', 'panel hidden', '<div class="box"></div>');
     r.appendChild(this.panel);
@@ -83,6 +98,7 @@ export class UI {
 
   // ---------------------------------------------------------------- menus
   // items: [{label, action, disabled, value(), adjust(dir)}]
+  // label may be a function, so a language switch can redraw the open menu in place.
   openMenu(container, items, { onBack, rowClass = 'mi' } = {}) {
     container.innerHTML = '';
     const els = items.map((it, i) => {
@@ -106,16 +122,16 @@ export class UI {
     this.renderMenu();
   }
 
-  renderMenu() {
-    const m = this.menu;
+  renderMenu(m = this.menu) {
     if (!m) return;
     m.items.forEach((it, i) => {
       const e = m.els[i];
+      const label = typeof it.label === 'function' ? it.label() : it.label;
       if (it.value) {
         const v = it.value();
         const inner = typeof v === 'number' ? `<span class="bar"><i style="width:${Math.round(v * 100)}%"></i></span><span>${Math.round(v * 100)}</span>` : `<span>${v}</span>`;
-        e.innerHTML = `<span>${it.label}</span><span class="val">${inner}</span>`;
-      } else e.textContent = it.label;
+        e.innerHTML = `<span>${label}</span><span class="val">${inner}</span>`;
+      } else e.textContent = label;
       e.classList.toggle('sel', i === m.sel);
     });
   }
@@ -191,6 +207,7 @@ export class UI {
   showTitle(items) {
     this.title.classList.remove('hidden');
     this.openMenu(this.title.querySelector('.menu'), items);
+    this.titleMenu = this.menu;
   }
 
   hideTitle() {

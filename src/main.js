@@ -5,6 +5,7 @@ import { AudioCore } from './audio/core.js';
 import { Sfx } from './audio/sfx.js';
 import { Ambience } from './audio/ambience.js';
 import { Music } from './audio/music.js';
+import { t, lang, setLang, LANGS, LANG_NAMES } from './i18n/index.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
@@ -47,10 +48,10 @@ const game = new Game(engine, ui, audio, params);
 function titleMenu() {
   const save = Game.loadSave();
   const items = [];
-  if (save) items.push({ label: '繼續旅程', action: () => begin(() => game.continueFrom(save)) });
-  items.push({ label: save ? '重新開始' : '開始旅程', action: () => begin(() => game.startNew()) });
-  items.push({ label: '設　　定', action: () => settingsPanel(titleMenu) });
-  items.push({ label: '操作說明', action: () => controlsPanel(titleMenu) });
+  if (save) items.push({ label: () => t('title.continue'), action: () => begin(() => game.continueFrom(save)) });
+  items.push({ label: () => t(save ? 'title.restart' : 'title.start'), action: () => begin(() => game.startNew()) });
+  items.push({ label: () => t('title.settings'), action: () => settingsPanel(titleMenu) });
+  items.push({ label: () => t('title.controls'), action: () => controlsPanel(titleMenu) });
   ui.hidePanel();
   ui.showTitle(items);
 }
@@ -103,6 +104,16 @@ function settingsPanel(back) {
       adjust: () => {
         S.shake = !S.shake;
         ui.saveSettings();
+      },
+    },
+    {
+      // only a choice made here is stored; until then S.lang stays unset so detection keeps working
+      label: () => t('settings.language'),
+      value: () => LANG_NAMES[lang()],
+      adjust: (d) => {
+        S.lang = LANGS[(LANGS.indexOf(lang()) + d + LANGS.length) % LANGS.length];
+        ui.saveSettings();
+        setLang(S.lang);
       },
     },
     { label: '返　回', action: back },
