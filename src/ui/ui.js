@@ -42,6 +42,8 @@ export class UI {
     if (this.titleMenu && this.titleMenu !== this.menu) this.renderMenu(this.titleMenu);
     this.renderMenu();
     this.renderPanelText();
+    this.renderHint();
+    this.renderPrompt();
   }
 
   saveSettings() {
@@ -264,28 +266,50 @@ export class UI {
     this.oil.style.opacity = k.toFixed(2);
   }
 
-  prompt(text, x, y, holdK = -1) {
-    if (!text) {
+  // spec = { action, text } with `action` a keyLabel action and `text` a string-table key whose {key} slot
+  // takes the key icons; the spec and device are kept so a language switch can redraw what is on screen.
+  prompt(spec, x, y, holdK = -1, device = 'kb') {
+    if (!spec) {
+      this._promptSpec = null;
       this.promptEl.classList.add('hidden');
       return;
     }
-    const html = `${text}${holdK >= 0 ? `<span class="hold"><i style="width:${Math.round(holdK * 100)}%"></i></span>` : ''}`;
-    if (this._prompt !== html) this.promptEl.innerHTML = this._prompt = html;
+    this._promptSpec = spec;
+    this._promptDevice = device;
+    this._promptHold = holdK;
+    this.renderPrompt();
     this.promptEl.style.left = x + 'px';
     this.promptEl.style.top = y + 'px';
     this.promptEl.classList.remove('hidden');
   }
 
-  hint(html) {
-    if (!html) {
-      this.hintEl.classList.add('hidden');
+  renderPrompt() {
+    const spec = this._promptSpec;
+    if (!spec) return;
+    const holdK = this._promptHold;
+    const html = `${t(spec.text, { key: keyLabel(spec.action, this._promptDevice) })}${holdK >= 0 ? `<span class="hold"><i style="width:${Math.round(holdK * 100)}%"></i></span>` : ''}`;
+    if (this._prompt !== html) this.promptEl.innerHTML = this._prompt = html;
+  }
+
+  // spec = { action, text }: key icons from keyLabel(action), then the string-table text.
+  hint(spec, device = 'kb') {
+    if (!spec) {
+      this._hintSpec = null;
       this._hint = null;
+      this.hintEl.classList.add('hidden');
       return;
     }
-    if (this._hint !== html) {
-      this.hintEl.innerHTML = this._hint = html;
-    }
+    this._hintSpec = spec;
+    this._hintDevice = device;
+    this.renderHint();
     this.hintEl.classList.remove('hidden');
+  }
+
+  renderHint() {
+    const spec = this._hintSpec;
+    if (!spec) return;
+    const html = `${keyLabel(spec.action, this._hintDevice)}<span>${t(spec.text)}</span>`;
+    if (this._hint !== html) this.hintEl.innerHTML = this._hint = html;
   }
 
   toast(text, sub = '', dur = 4) {
@@ -373,8 +397,21 @@ export class UI {
   }
 }
 
+// Key icons for an action. Which keys belong to an action is game logic and stays language-independent;
+// only the names of non-letter keys (Space, mouse buttons) and the "or" between alternatives come from the tables.
 export function keyLabel(action, device) {
-  const pad = { interact: 'B', flare: 'X', raise: 'RT', jump: 'A' };
-  const kb = { interact: 'E', flare: 'F', raise: 'Shift', jump: '空白鍵' };
-  return `<kbd>${device === 'pad' ? pad[action] : kb[action]}</kbd>`;
+  const kbd = (name) => `<kbd>${name}</kbd>`;
+  const or = `<span class="or">${t('key.or')}</span>`;
+  if (device === 'pad') {
+    const pad = { move: kbd('←') + kbd('→'), interact: kbd('B'), flare: kbd('X'), raise: kbd('RT'), jump: kbd('A') };
+    return pad[action];
+  }
+  const kb = {
+    move: kbd('A') + kbd('D'),
+    interact: kbd('E'),
+    flare: `${kbd('F')}${or}${kbd(t('key.mouseLeft'))}`,
+    raise: `${kbd('Shift')}${or}${kbd(t('key.mouseRight'))}`,
+    jump: kbd(t('key.space')),
+  };
+  return kb[action];
 }

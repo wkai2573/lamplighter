@@ -44,4 +44,14 @@ export default {
   'key.space': 'スペース',
   'key.mouseLeft': '左クリック',
   'key.mouseRight': '右クリック',
+  'key.or': 'または',
+
+  'hint.move': '移動',
+  'hint.jump': 'ジャンプ　長押しでさらに高く',
+  'hint.raise': '押し続けてランタンを掲げる　遠くまで照らすが、油の減りが速くなる',
+  'hint.flare': '閃光　油を使い、影を追い払う',
+  'hint.crystals': 'ランタンを掲げて、結晶を浮かび上がらせる',
+
+  'prompt.light': '{key}　石灯籠に火を灯す',
+  'prompt.lighthouse': '{key}　長押しで灯台に火を灯す',
 };

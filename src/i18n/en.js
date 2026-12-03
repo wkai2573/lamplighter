@@ -44,4 +44,14 @@ export default {
   'key.space': 'Space',
   'key.mouseLeft': 'Left Click',
   'key.mouseRight': 'Right Click',
+  'key.or': 'or',
+
+  'hint.move': 'Move',
+  'hint.jump': 'Jump · hold to jump higher',
+  'hint.raise': 'Hold to raise the lantern · it reaches farther but burns more oil',
+  'hint.flare': 'Flare · burns oil, scatters the Shadows',
+  'hint.crystals': 'Raise the lantern to reveal the crystals',
+
+  'prompt.light': '{key} Light the stone lantern',
+  'prompt.lighthouse': '{key} Hold to light the Lighthouse',
 };

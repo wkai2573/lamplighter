@@ -322,6 +322,138 @@ for (const [name, opts, lang] of [
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- in-game hints and interaction prompts
+// ?skip=1&x=… drops the player at a place where a given hint shows. Expected values are spelled out here,
+// not read from the string tables, so a wrong translation fails the test instead of passing against itself.
+const hintState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('#hud .hint');
+    if (!el || el.classList.contains('hidden')) return null;
+    return {
+      keys: [...el.querySelectorAll('kbd')].map((k) => k.textContent),
+      or: [...el.querySelectorAll('.or')].map((o) => o.textContent),
+      text: el.lastElementChild.textContent,
+    };
+  });
+const promptState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('#hud .prompt');
+    if (!el || el.classList.contains('hidden')) return null;
+    return { keys: [...el.querySelectorAll('kbd')].map((k) => k.textContent), text: el.textContent };
+  });
+const waitFor = async (fn, timeout = 8000) => {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const v = await fn();
+    if (v || Date.now() > end) return v;
+    await sleep(150);
+  }
+};
+
+// [x where it shows, expected hint] per language; the first entry is the very first hint of a new journey
+const HINTS = {
+  'zh-Hant': [
+    [-1.2, { keys: ['A', 'D'], or: [], text: '移動' }],
+    [16, { keys: ['空白鍵'], or: [], text: '跳躍　長按跳得更高' }],
+    [105, { keys: ['Shift', '滑鼠右鍵'], or: ['或'], text: '按住高舉提燈　照得更遠，燈油消耗更快' }],
+    [240, { keys: ['F', '滑鼠左鍵'], or: ['或'], text: '光爆　消耗燈油，驅散暗影' }],
+    [560, { keys: ['Shift', '滑鼠右鍵'], or: ['或'], text: '高舉提燈，讓晶石顯形' }],
+  ],
+  en: [
+    [-1.2, { keys: ['A', 'D'], or: [], text: 'Move' }],
+    [16, { keys: ['Space'], or: [], text: 'Jump · hold to jump higher' }],
+    [105, { keys: ['Shift', 'Right Click'], or: ['or'], text: 'Hold to raise the lantern · it reaches farther but burns more oil' }],
+    [240, { keys: ['F', 'Left Click'], or: ['or'], text: 'Flare · burns oil, scatters the Shadows' }],
+    [560, { keys: ['Shift', 'Right Click'], or: ['or'], text: 'Raise the lantern to reveal the crystals' }],
+  ],
+  ja: [
+    [-1.2, { keys: ['A', 'D'], or: [], text: '移動' }],
+    [16, { keys: ['スペース'], or: [], text: 'ジャンプ　長押しでさらに高く' }],
+    [105, { keys: ['Shift', '右クリック'], or: ['または'], text: '押し続けてランタンを掲げる　遠くまで照らすが、油の減りが速くなる' }],
+    [240, { keys: ['F', '左クリック'], or: ['または'], text: '閃光　油を使い、影を追い払う' }],
+    [560, { keys: ['Shift', '右クリック'], or: ['または'], text: 'ランタンを掲げて、結晶を浮かび上がらせる' }],
+  ],
+};
+const PROMPTS = {
+  'zh-Hant': { light: '點亮石燈', lighthouse: '長按點亮燈塔' },
+  en: { light: 'Light the stone lantern', lighthouse: 'Hold to light the Lighthouse' },
+  ja: { light: '石灯籠に火を灯す', lighthouse: '長押しで灯台に火を灯す' },
+};
+const NAV = { 'zh-Hant': ['zh-TW'], en: ['en-US'], ja: ['ja-JP'] };
+
+for (const lang of ['zh-Hant', 'en', 'ja']) {
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV[lang] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  const first = await waitFor(() => hintState(page));
+  check(`第一條操作提示（${lang}）`, JSON.stringify(first) === JSON.stringify(HINTS[lang][0][1]), JSON.stringify(first));
+  if (lang === 'en') check('英文操作提示不使用全形空格', !JSON.stringify(first).includes('　'), JSON.stringify(first));
+  await page.screenshot({ path: `shots/i18n_hint_first_${lang}.png` });
+  // teleport to the other hints in the same page
+  for (const [x, want] of HINTS[lang].slice(1)) {
+    await page.evaluate((px) => window.__game.placePlayer(px), x);
+    const got = await waitFor(async () => {
+      const s = await hintState(page);
+      return s && JSON.stringify(s) === JSON.stringify(want) ? s : null;
+    });
+    check(`操作提示 x=${x}（${lang}）`, !!got, JSON.stringify(await hintState(page)));
+    if (lang === 'en') check(`操作提示 x=${x}（en）不使用全形空格`, !JSON.stringify(want).includes('　'));
+  }
+  // interaction prompts: beacon at x=56, lighthouse brazier at x=891.5
+  await page.evaluate(() => window.__game.placePlayer(54.5));
+  let pr = await waitFor(() => promptState(page));
+  check(
+    `點亮石燈提示（${lang}）`,
+    !!pr && pr.keys.join() === 'E' && pr.text === `E${lang === 'en' ? ' ' : '　'}${PROMPTS[lang].light}`,
+    JSON.stringify(pr),
+  );
+  await page.evaluate(() => window.__game.placePlayer(891));
+  pr = await waitFor(async () => {
+    const s = await promptState(page);
+    return s && s.text.includes(PROMPTS[lang].lighthouse) ? s : null;
+  });
+  check(`點亮燈塔提示（${lang}）`, !!pr && pr.keys.join() === 'E', JSON.stringify(pr));
+  check(`操作提示與互動提示: 無頁面錯誤（${lang}）`, logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// switching language while paused: the hint and the prompt on screen change at once, and stay changed after resuming
+{
+  const { ctx, page, logs } = await open({ query: '?skip=1&x=105', navLangs: ['zh-TW'] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  let h = await waitFor(() => hintState(page));
+  check('暫停切換語言: 起點為中文提示', h?.text === HINTS['zh-Hant'][2][1].text, JSON.stringify(h));
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await choose(page, 1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight'); // zh-Hant → en
+  await sleep(300);
+  h = await hintState(page);
+  check('暫停切換語言: 暫停中提示立即換成英文', JSON.stringify(h) === JSON.stringify(HINTS.en[2][1]), JSON.stringify(h));
+  await page.keyboard.press('Escape');
+  await sleep(500);
+  await page.keyboard.press('Enter'); // pause menu, first row: Resume (Esc would resume and re-pause at once)
+  await sleep(1000);
+  h = await hintState(page);
+  check('暫停切換語言: 回到遊戲後仍為英文提示', JSON.stringify(h) === JSON.stringify(HINTS.en[2][1]), JSON.stringify(h));
+  // same for the beacon prompt, switched to Japanese
+  await page.evaluate(() => window.__game.placePlayer(54.5));
+  let pr = await waitFor(() => promptState(page));
+  check('暫停切換語言: 點亮石燈提示為英文', pr?.text.includes(PROMPTS.en.light), JSON.stringify(pr));
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await choose(page, 1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight'); // en → ja
+  await sleep(300);
+  pr = await promptState(page);
+  check('暫停切換語言: 暫停中互動提示立即換成日文', !!pr && pr.text.includes(PROMPTS.ja.light), JSON.stringify(pr));
+  check('暫停切換語言: 無頁面錯誤', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} 項失敗` : '\n全部通過');
 process.exit(failed ? 1 : 0);

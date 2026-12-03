@@ -173,12 +173,13 @@ export const NARRATION = [
   { x: 884, lines: ['點亮它。'] },
 ];
 
+// Language-independent: `action` picks the key icons (see keyLabel in ui.js), `text` is a string-table key.
 export const HINTS = [
-  { x0: -4, x1: 14, keys: ['A', 'D'], text: '移動' },
-  { x0: 15, x1: 24, keys: ['空白鍵'], text: '跳躍　長按跳得更高' },
-  { x0: 104, x1: 118, keys: ['Shift'], text: '按住高舉提燈　照得更遠，燈油消耗更快' },
-  { x0: 238, x1: 250, keys: ['F'], text: '光爆　消耗燈油，驅散暗影', alt: '滑鼠左鍵' },
-  { x0: 558, x1: 566, keys: ['Shift'], text: '高舉提燈，讓晶石顯形' },
+  { x0: -4, x1: 14, action: 'move', text: 'hint.move' },
+  { x0: 15, x1: 24, action: 'jump', text: 'hint.jump' },
+  { x0: 104, x1: 118, action: 'raise', text: 'hint.raise' },
+  { x0: 238, x1: 250, action: 'flare', text: 'hint.flare' },
+  { x0: 558, x1: 566, action: 'raise', text: 'hint.crystals' },
 ];
 
 // ---------------------------------------------------------------- queries

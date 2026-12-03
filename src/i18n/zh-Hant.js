@@ -45,4 +45,14 @@ export default {
   'key.space': '空白鍵',
   'key.mouseLeft': '滑鼠左鍵',
   'key.mouseRight': '滑鼠右鍵',
+  'key.or': '或',
+
+  'hint.move': '移動',
+  'hint.jump': '跳躍　長按跳得更高',
+  'hint.raise': '按住高舉提燈　照得更遠，燈油消耗更快',
+  'hint.flare': '光爆　消耗燈油，驅散暗影',
+  'hint.crystals': '高舉提燈，讓晶石顯形',
+
+  'prompt.light': '{key}　點亮石燈',
+  'prompt.lighthouse': '{key}　長按點亮燈塔',
 };

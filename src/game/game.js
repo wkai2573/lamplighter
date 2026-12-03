@@ -16,7 +16,6 @@ import { CameraRig } from './camera.js';
 import { Weather } from './weather.js';
 import { Fireflies } from './fireflies.js';
 import { Shadows } from './shadows.js';
-import { keyLabel } from '../ui/ui.js';
 import { clamp, damp, lerp, smoothstep } from '../util/math.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -570,7 +569,7 @@ export class Game {
       const sp = target.project(this.engine.camera);
       const x = (sp.x * 0.5 + 0.5) * innerWidth, y = (-sp.y * 0.5 + 0.5) * innerHeight;
       if (near) {
-        ui.prompt(`${keyLabel('interact', input.lastDevice)}　點亮石燈`, x, y);
+        ui.prompt({ action: 'interact', text: 'prompt.light' }, x, y, -1, input.lastDevice);
         if (input.consume('interact') && p.onGround) {
           this.lighting = { beacon: near, t: 0 };
           p.ctrl = false;
@@ -580,7 +579,7 @@ export class Game {
       } else {
         // hold to light the lighthouse brazier
         this.holdK = input.held.interact ? (this.holdK || 0) + dt / 1.6 : Math.max(0, (this.holdK || 0) - dt * 2);
-        ui.prompt(`${keyLabel('interact', input.lastDevice)}　長按點亮燈塔`, x, y, this.holdK);
+        ui.prompt({ action: 'interact', text: 'prompt.lighthouse' }, x, y, this.holdK, input.lastDevice);
         if (this.holdK >= 1) this.beginEnding();
       }
     } else ui.prompt(null);
@@ -743,15 +742,8 @@ export class Game {
       if (p.x > hh.x1) d.hints.add(hh);
       else if (p.x > hh.x0) hint = hh;
     }
-    if (hint) {
-      const dev = this.input.lastDevice;
-      let keys;
-      if (hint.keys[0] === 'A') keys = dev === 'pad' ? '<kbd>←</kbd><kbd>→</kbd>' : '<kbd>A</kbd><kbd>D</kbd>';
-      else if (hint.keys[0] === '空白鍵') keys = keyLabel('jump', dev);
-      else if (hint.keys[0] === 'Shift') keys = dev === 'pad' ? '<kbd>RT</kbd>' : '<kbd>Shift</kbd><span class="or">或</span><kbd>滑鼠右鍵</kbd>';
-      else if (hint.keys[0] === 'F') keys = dev === 'pad' ? '<kbd>X</kbd>' : '<kbd>F</kbd><span class="or">或</span><kbd>滑鼠左鍵</kbd>';
-      ui.hint(`${keys}<span>${hint.text}</span>`);
-    } else ui.hint(null);
+    if (hint) ui.hint(hint, this.input.lastDevice);
+    else ui.hint(null);
   }
 
   // ---------------------------------------------------------------- death
