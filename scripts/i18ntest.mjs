@@ -700,6 +700,121 @@ for (const lang of ['zh-Hant', 'en', 'ja']) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- HUD oil label, toasts and the death screen
+const oilLabel = (page) => page.evaluate(() => document.querySelector('#hud .oil .lbl')?.textContent ?? null);
+const toastState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('#hud .toast');
+    if (!el || el.classList.contains('hidden')) return null;
+    return { text: el.firstChild?.textContent ?? '', sub: el.querySelector('small')?.textContent ?? '' };
+  });
+const deathState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.death');
+    return el && !el.classList.contains('hidden') ? el.textContent : null;
+  });
+
+const OIL = { 'zh-Hant': '燈油', en: 'Oil', ja: '油' };
+const DEATH = { 'zh-Hant': '燈　火　熄　滅', en: 'THE LIGHT GOES OUT', ja: '灯　が　消　え　た' };
+const BEACON_TOAST = {
+  'zh-Hant': { text: '林緣石燈', sub: '已點亮　·　旅程已記錄' },
+  en: { text: 'Forest Edge Lantern', sub: 'Lit · Journey recorded' },
+  ja: { text: '林縁の石灯籠', sub: '火を灯した　·　旅を記録した' },
+};
+const MUTE_TOAST = { 'zh-Hant': ['靜音', '聲音開啟'], en: ['Muted', 'Sound on'], ja: ['ミュート', 'ミュート解除'] };
+// the other six stone lanterns, by the x of each lantern (GLOSSARY.md names)
+const BEACON_NAMES = {
+  'zh-Hant': ['林緣石燈', '山脊石燈', '水神祠', '橋頭石燈', '崖上石燈', '螢窟石燈', '海崖石燈'],
+  en: ['Forest Edge Lantern', 'Ridge Lantern', 'Water Shrine', 'Bridgehead Lantern', 'Clifftop Lantern', 'Firefly Cave Lantern', 'Sea Cliff Lantern'],
+  ja: ['林縁の石灯籠', '尾根の石灯籠', '水神の祠', '橋詰の石灯籠', '崖上の石灯籠', '蛍窟の石灯籠', '海崖の石灯籠'],
+};
+const BEACON_X = [56, 170, 293, 388, 512, 635, 754];
+
+for (const lang of ['zh-Hant', 'en', 'ja']) {
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV[lang] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  await sleep(800);
+  check(`燈油標籤（${lang}）`, (await oilLabel(page)) === OIL[lang], await oilLabel(page));
+  // mute toast, both ways
+  for (const [i, want] of MUTE_TOAST[lang].entries()) {
+    await page.keyboard.press('KeyM');
+    const got = await waitFor(async () => {
+      const s = await toastState(page);
+      return s && s.text === want ? s : null;
+    }, 2000);
+    check(`靜音 Toast ${i + 1}（${lang}）`, !!got, JSON.stringify(await toastState(page)));
+  }
+  // lighting the first stone lantern: name via parameter, plus the "lit · journey recorded" line
+  await page.evaluate(() => window.__game.placePlayer(54.5));
+  await waitFor(() => promptState(page));
+  await page.keyboard.down('KeyE');
+  await sleep(150);
+  await page.keyboard.up('KeyE');
+  const toast = await waitFor(async () => {
+    const s = await toastState(page);
+    return s && s.text === BEACON_TOAST[lang].text ? s : null;
+  }, 6000);
+  check(`點亮石燈 Toast（${lang}）`, JSON.stringify(toast) === JSON.stringify(BEACON_TOAST[lang]), JSON.stringify(await toastState(page)));
+  if (lang === 'en') check('點亮石燈 Toast（en）不使用全形空格', !!toast && !JSON.stringify(toast).includes('　'), JSON.stringify(toast));
+  await page.screenshot({ path: `shots/i18n_toast_${lang}.png` });
+  // death screen
+  await page.evaluate(() => window.__game.placePlayer(-1.2));
+  await page.evaluate(() => window.__game.player.kill('caught'));
+  const death = await waitFor(() => deathState(page), 5000);
+  check(`死亡畫面（${lang}）`, death === DEATH[lang], JSON.stringify(death));
+  if (lang === 'en') check('死亡畫面（en）不使用全形空格', !!death && !death.includes('　'), JSON.stringify(death));
+  await page.screenshot({ path: `shots/i18n_death_${lang}.png` });
+  check(`HUD、Toast、死亡畫面: 無頁面錯誤（${lang}）`, logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// all seven stone-lantern names, shown through the lighting toast of each lantern
+for (const lang of ['en', 'ja']) {
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV[lang] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  await sleep(800);
+  for (const [i, x] of BEACON_X.entries()) {
+    await page.evaluate((px) => window.__game.placePlayer(px - 1.5), x);
+    await waitFor(() => promptState(page));
+    await page.keyboard.down('KeyE');
+    await sleep(150);
+    await page.keyboard.up('KeyE');
+    const got = await waitFor(async () => {
+      const s = await toastState(page);
+      return s && s.text === BEACON_NAMES[lang][i] ? s : null;
+    }, 6000);
+    check(`石燈名 ${i + 1}（${lang}）`, !!got, JSON.stringify(await toastState(page)));
+    await sleep(1200); // let the lighting animation hand control back before the next teleport
+  }
+  check(`七座石燈名: 無頁面錯誤（${lang}）`, logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// switching language while paused: the oil label changes at once and stays changed after resuming
+{
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: ['zh-TW'] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  await sleep(800);
+  check('暫停切換語言: 燈油標籤起點為中文', (await oilLabel(page)) === OIL['zh-Hant'], await oilLabel(page));
+  for (const lang of ['en', 'ja']) {
+    await page.keyboard.press('Escape');
+    await sleep(600);
+    await choose(page, 1);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    await sleep(300);
+    check(`暫停切換語言: 暫停中燈油標籤立即換成 ${lang}`, (await oilLabel(page)) === OIL[lang], await oilLabel(page));
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    await page.keyboard.press('Enter'); // resume
+    await sleep(800);
+    check(`暫停切換語言: 回到遊戲後燈油標籤仍為 ${lang}`, (await oilLabel(page)) === OIL[lang], await oilLabel(page));
+  }
+  check('暫停切換語言（燈油標籤）: 無頁面錯誤', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} 項失敗` : '\n全部通過');
 process.exit(failed ? 1 : 0);

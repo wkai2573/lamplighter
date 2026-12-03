@@ -84,4 +84,21 @@ export default {
   'narr.10.1': '火を灯せ。',
 
   'chase.run': '——走れ。',
+
+  'hud.oil': '油',
+  'death.text': '灯　が　消　え　た',
+
+  'beacon.1': '林縁の石灯籠',
+  'beacon.2': '尾根の石灯籠',
+  'beacon.3': '水神の祠',
+  'beacon.4': '橋詰の石灯籠',
+  'beacon.5': '崖上の石灯籠',
+  'beacon.6': '蛍窟の石灯籠',
+  'beacon.7': '海崖の石灯籠',
+
+  'toast.beacon': '{name}',
+  'toast.beacon.sub': '火を灯した　·　旅を記録した',
+  'toast.muted': 'ミュート',
+  'toast.unmuted': 'ミュート解除',
+  'toast.quality': '画質を自動調整しました',
 };

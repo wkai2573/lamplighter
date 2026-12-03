@@ -42,6 +42,8 @@ export class UI {
     if (this.titleMenu && this.titleMenu !== this.menu) this.renderMenu(this.titleMenu);
     this.renderMenu();
     this.renderPanelText();
+    this.oilLabel.textContent = t('hud.oil');
+    this.deathEl.textContent = t('death.text');
     this.renderHint();
     this.renderPrompt();
   }
@@ -57,7 +59,8 @@ export class UI {
     // HUD
     this.hud = h('div', 'layer', '');
     this.hud.id = 'hud';
-    this.oil = h('div', 'oil', `${LANTERN_SVG}<div class="gauge"><u></u><i></i><b style="left:25%"></b></div><div class="lbl">燈油</div>`);
+    this.oil = h('div', 'oil', `${LANTERN_SVG}<div class="gauge"><u></u><i></i><b style="left:25%"></b></div><div class="lbl"></div>`);
+    this.oilLabel = this.oil.querySelector('.lbl');
     this.oilBar = this.oil.querySelector('.gauge i');
     this.oilGhost = this.oil.querySelector('.gauge u');
     this.oilFlame = this.oil.querySelector('.fl');
@@ -76,7 +79,7 @@ export class UI {
     r.appendChild(this.narrEl);
     this.chapEl = h('div', 'chapter', '');
     r.appendChild(this.chapEl);
-    this.deathEl = h('div', 'death hidden', '燈　火　熄　滅');
+    this.deathEl = h('div', 'death hidden', '');
     r.appendChild(this.deathEl);
     this.endingEl = h('div', 'ending hidden', '');
     r.appendChild(this.endingEl);
@@ -301,6 +304,8 @@ export class UI {
     }
     this._hintSpec = spec;
     this._hintDevice = device;
+    this.oilLabel.textContent = t('hud.oil');
+    this.deathEl.textContent = t('death.text');
     this.renderHint();
     this.hintEl.classList.remove('hidden');
   }

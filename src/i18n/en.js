@@ -84,4 +84,22 @@ export default {
   'narr.10.1': 'Light it.',
 
   'chase.run': '—Run.',
+
+  'hud.oil': 'Oil',
+  // uppercase here, spacing from CSS: no full-width spaces in English
+  'death.text': 'THE LIGHT GOES OUT',
+
+  'beacon.1': 'Forest Edge Lantern',
+  'beacon.2': 'Ridge Lantern',
+  'beacon.3': 'Water Shrine',
+  'beacon.4': 'Bridgehead Lantern',
+  'beacon.5': 'Clifftop Lantern',
+  'beacon.6': 'Firefly Cave Lantern',
+  'beacon.7': 'Sea Cliff Lantern',
+
+  'toast.beacon': '{name}',
+  'toast.beacon.sub': 'Lit · Journey recorded',
+  'toast.muted': 'Muted',
+  'toast.unmuted': 'Sound on',
+  'toast.quality': 'Graphics adjusted automatically',
 };

@@ -38,7 +38,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') {
     muted = !muted;
     core.setVolumes({ master: muted ? 0 : S.master });
-    ui.toast(muted ? '靜音' : '聲音開啟');
+    ui.toast(t(muted ? 'toast.muted' : 'toast.unmuted'));
   }
 });
 
@@ -230,7 +230,7 @@ game.onCreditsDone = () => {
       if (slow >= 3 && S.quality !== 'low' && !params.has('q')) {
         S.quality = S.quality === 'high' ? 'medium' : 'low';
         engine.setQuality(S.quality);
-        ui.toast('畫質已自動調整', S.quality === 'medium' ? '中' : '低');
+        ui.toast(t('toast.quality'), t(`settings.quality.${S.quality}`));
         slow = 0;
       }
       fpsT = 0;

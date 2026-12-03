@@ -17,6 +17,7 @@ import { Weather } from './weather.js';
 import { Fireflies } from './fireflies.js';
 import { Shadows } from './shadows.js';
 import { clamp, damp, lerp, smoothstep } from '../util/math.js';
+import { t } from '../i18n/index.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LANTERN_COL = V3(1, 0.62, 0.3);
@@ -549,7 +550,7 @@ export class Game {
         p.oil = 1;
         p.lanternOut = false;
         this.hudPing = 4;
-        ui.toast(b.name, '已點亮　·　旅程已記錄');
+        ui.toast(t('toast.beacon', { name: t(b.name) }), t('toast.beacon.sub'));
         for (let i = 0; i < 50; i++) this.sparks.spawn({ x: b.x, y: b.y + 1.25, z: -1.25, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 3.5, vz: (Math.random() - 0.5) * 2, life: 1 + Math.random(), size: 0.05, size1: 0.01, color: [2.2, 1.1, 0.4], drag: 1.2, grav: -0.3 });
       }
       if (l.t > 2.2) {

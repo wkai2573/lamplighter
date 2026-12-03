@@ -106,13 +106,13 @@ export const CRYSTALS = [
 
 // Stone lanterns: checkpoints that refill the lantern and push back the dark.
 export const BEACONS = [
-  { x: 56, name: '林緣石燈' },
-  { x: 170, name: '山脊石燈' },
-  { x: 293, name: '水神祠' },
-  { x: 388, name: '橋頭石燈' },
-  { x: 512, name: '崖上石燈' },
-  { x: 635, name: '螢窟石燈' },
-  { x: 754, name: '海崖石燈' },
+  { x: 56, name: 'beacon.1' },
+  { x: 170, name: 'beacon.2' },
+  { x: 293, name: 'beacon.3' },
+  { x: 388, name: 'beacon.4' },
+  { x: 512, name: 'beacon.5' },
+  { x: 635, name: 'beacon.6' },
+  { x: 754, name: 'beacon.7' },
 ];
 
 export const LIGHTHOUSE = { x: 897, brazierX: 891.5 };

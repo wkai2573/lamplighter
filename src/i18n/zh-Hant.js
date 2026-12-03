@@ -85,4 +85,21 @@ export default {
   'narr.10.1': '點亮它。',
 
   'chase.run': '——跑。',
+
+  'hud.oil': '燈油',
+  'death.text': '燈　火　熄　滅',
+
+  'beacon.1': '林緣石燈',
+  'beacon.2': '山脊石燈',
+  'beacon.3': '水神祠',
+  'beacon.4': '橋頭石燈',
+  'beacon.5': '崖上石燈',
+  'beacon.6': '螢窟石燈',
+  'beacon.7': '海崖石燈',
+
+  'toast.beacon': '{name}',
+  'toast.beacon.sub': '已點亮　·　旅程已記錄',
+  'toast.muted': '靜音',
+  'toast.unmuted': '聲音開啟',
+  'toast.quality': '畫質已自動調整',
 };
