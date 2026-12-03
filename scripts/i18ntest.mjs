@@ -76,6 +76,115 @@ function expectLang(name, s, lang) {
 const menuTexts = (page) => page.$$eval('#title .menu .mi', (els) => els.map((e) => e.textContent));
 const storedLang = (s) => (s.stored ? JSON.parse(s.stored).lang : undefined);
 
+// Text of the open panel. A row is [label, value], or [label] for volume bars and plain buttons.
+const panelState = (page) =>
+  page.evaluate(() => {
+    const box = document.querySelector('.panel:not(.hidden) .box');
+    if (!box) return null;
+    const row = (e) => {
+      if (!e.children.length) return [e.textContent];
+      const label = e.children[0].textContent;
+      return e.querySelector('.bar') ? [label] : [label, e.children[1].textContent];
+    };
+    return {
+      heading: box.querySelector('h2').textContent,
+      rows: [...box.querySelectorAll('.rows .row')].map(row),
+      keys: [...box.querySelectorAll('.keys tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim())),
+      notes: [...box.querySelectorAll('.note')].map((e) => e.textContent),
+    };
+  });
+
+const PANELS = {
+  'zh-Hant': {
+    settings: {
+      heading: '設　定',
+      rows: [['主音量'], ['音　樂'], ['音　效'], ['環境音'], ['畫　質', '高'], ['畫面震動', '開'], ['語　言', '繁體中文'], ['返　回']],
+      keys: [],
+      notes: ['← → 調整　·　Esc 返回'],
+    },
+    pause: { heading: '暫　停', rows: [['繼　續'], ['設　定'], ['操作說明'], ['回到標題']], keys: [], notes: [] },
+    controls: {
+      heading: '操作說明',
+      rows: [['返　回']],
+      keys: [
+        ['AD / ←→', '移動'],
+        ['空白鍵 / W', '跳躍（長按跳得更高）'],
+        ['S + 空白鍵', '從木板上落下'],
+        ['Shift / 滑鼠右鍵', '高舉提燈：照得更遠，驅退暗影，燈油消耗加快'],
+        ['F / 滑鼠左鍵', '光爆：消耗燈油，驅散周圍的暗影'],
+        ['E', '點亮石燈（存檔點，補滿燈油）'],
+        ['Esc', '暫停'],
+        ['M', '靜音'],
+      ],
+      notes: ['也支援遊戲手把　·　建議戴上耳機'],
+    },
+  },
+  en: {
+    settings: {
+      heading: 'Settings',
+      rows: [['Master Volume'], ['Music'], ['Sound Effects'], ['Ambience'], ['Graphics', 'High'], ['Screen Shake', 'On'], ['Language', 'English'], ['Back']],
+      keys: [],
+      notes: ['← → Adjust · Esc Back'],
+    },
+    pause: { heading: 'Paused', rows: [['Resume'], ['Settings'], ['Controls'], ['Return to Title']], keys: [], notes: [] },
+    controls: {
+      heading: 'Controls',
+      rows: [['Back']],
+      keys: [
+        ['AD / ←→', 'Move'],
+        ['Space / W', 'Jump (hold to jump higher)'],
+        ['S + Space', 'Drop down through planks'],
+        ['Shift / Right Click', 'Raise the lantern: reaches farther, repels Shadows, burns more oil'],
+        ['F / Left Click', 'Flare: burn oil, scatter Shadows'],
+        ['E', 'Light a stone lantern (saves progress, refills oil)'],
+        ['Esc', 'Pause'],
+        ['M', 'Mute'],
+      ],
+      notes: ['Gamepad supported · Headphones recommended'],
+    },
+  },
+  ja: {
+    settings: {
+      heading: '設　定',
+      rows: [['主音量'], ['音　楽'], ['効果音'], ['環境音'], ['画　質', '高'], ['画面の揺れ', 'オン'], ['言　語', '日本語'], ['戻　る']],
+      keys: [],
+      notes: ['← → 調整　·　Esc 戻る'],
+    },
+    pause: { heading: '一時停止', rows: [['再　開'], ['設　定'], ['操作説明'], ['タイトルへ']], keys: [], notes: [] },
+    controls: {
+      heading: '操作説明',
+      rows: [['戻　る']],
+      keys: [
+        ['AD / ←→', '移動'],
+        ['スペース / W', 'ジャンプ（長押しで高く跳ぶ）'],
+        ['S + スペース', '板の足場から降りる'],
+        ['Shift / 右クリック', 'ランタンを掲げる：遠くまで照らして影を退けるが、油の減りが速くなる'],
+        ['F / 左クリック', '閃光：油を使い、周りの影を追い払う'],
+        ['E', '石灯籠に火を灯す（記録と油の補充）'],
+        ['Esc', '一時停止'],
+        ['M', 'ミュート'],
+      ],
+      notes: ['ゲームパッドにも対応　·　ヘッドホン推奨'],
+    },
+  },
+};
+
+function expectPanel(name, actual, panel, lang) {
+  const want = PANELS[lang][panel];
+  for (const part of ['heading', 'rows', 'keys', 'notes']) {
+    check(`${name}: ${part}`, JSON.stringify(actual?.[part]) === JSON.stringify(want[part]), JSON.stringify(actual?.[part]));
+  }
+  // language names are written in their own script; everything else in an English panel must be free of full-width spaces
+  if (lang === 'en') check(`${name}: 英文不使用全形空格`, !!actual && !JSON.stringify(actual).includes('　'), JSON.stringify(actual));
+}
+
+// Moves the selection down from the first row of a freshly opened panel, confirms, and waits for the redraw.
+async function choose(page, index) {
+  for (let i = 0; i < index; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await sleep(500);
+}
+
 // ---------------------------------------------------------------- three ways in, with full load
 for (const [name, opts, lang] of [
   ['網址參數', { query: '?lang=en' }, 'en'],
@@ -142,6 +251,7 @@ for (const [name, opts, lang] of [
   const langIdx = before.findIndex((r) => r[0] === EXPECT['zh-Hant'].langRow);
   check('設定面板: 語言列在返回之前', langIdx >= 0 && langIdx === before.length - 2, JSON.stringify(before));
   check('設定面板: 語言列顯示目前語言', before[langIdx]?.[1] === '繁體中文', JSON.stringify(before[langIdx]));
+  expectPanel('設定面板（中文）', await panelState(page), 'settings', 'zh-Hant');
   // the language row sits right above 返回: up twice from the first row wraps to it
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
@@ -149,6 +259,7 @@ for (const [name, opts, lang] of [
   await sleep(300);
   let s = await pageState(page);
   let after = await rows();
+  expectPanel('切換到英文: 設定面板當場重繪', await panelState(page), 'settings', 'en');
   check('切換到英文: <html lang>', s.lang === 'en', s.lang);
   check('切換到英文: 分頁標題', s.title === EXPECT.en.title, s.title);
   check('切換到英文: 標題大字立即改變', s.main === EXPECT.en.main, s.main);
@@ -160,6 +271,8 @@ for (const [name, opts, lang] of [
   await sleep(300);
   after = await rows();
   check('再切換: 循環到日本語', after[langIdx]?.[1] === '日本語' && (await pageState(page)).lang === 'ja', JSON.stringify(after[langIdx]));
+  expectPanel('切換到日文: 設定面板當場重繪', await panelState(page), 'settings', 'ja');
+  await page.screenshot({ path: 'shots/i18n_settings_ja.png' });
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await sleep(300);
@@ -175,6 +288,37 @@ for (const [name, opts, lang] of [
   s = await pageState(page);
   check('重新載入後語言不變', s.lang === 'en' && s.main === EXPECT.en.main, `${s.lang} ${s.main}`);
   check('重新載入後選單為英文', (await menuTexts(page))[0] === EXPECT.en.start, JSON.stringify(await menuTexts(page)));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------- pause and controls panels, switching mid-game
+{
+  // skip=1 drops straight into play, where Esc opens the pause panel
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: ['zh-TW'] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  await sleep(1500);
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  for (const [i, lang] of ['zh-Hant', 'en', 'ja'].entries()) {
+    if (i > 0) {
+      // pause → settings, one step to the right on the language row, back to pause
+      await choose(page, 1);
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowRight');
+      await sleep(300);
+      await page.keyboard.press('Escape');
+      await sleep(500);
+    }
+    expectPanel(`暫停面板（${lang}）`, await panelState(page), 'pause', lang);
+    await page.screenshot({ path: `shots/i18n_pause_${lang}.png` });
+    await choose(page, 2);
+    expectPanel(`操作說明面板（${lang}）`, await panelState(page), 'controls', lang);
+    await page.screenshot({ path: `shots/i18n_controls_${lang}.png` });
+    await page.keyboard.press('Escape');
+    await sleep(500);
+  }
+  check('暫停與操作說明: 無頁面錯誤', logs.length === 0, logs.join(' | '));
   await ctx.close();
 }
 

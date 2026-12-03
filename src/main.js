@@ -71,9 +71,13 @@ function pct(v) {
   return Math.round(v * 10) / 10;
 }
 
+// panel texts are passed as functions, so the open panel follows a language switch
+const tr = (key) => () => t(key);
+const backItem = (back) => ({ label: tr('panel.back'), action: back });
+
 function settingsPanel(back) {
-  const vol = (key, label) => ({
-    label,
+  const vol = (key) => ({
+    label: tr(`settings.${key}`),
     value: () => S[key],
     adjust: (d) => {
       S[key] = Math.max(0, Math.min(1, pct(S[key] + d * 0.1)));
@@ -81,16 +85,15 @@ function settingsPanel(back) {
       ui.saveSettings();
     },
   });
-  const qNames = { high: '高', medium: '中', low: '低' };
   const qOrder = ['low', 'medium', 'high'];
-  ui.showPanel('設　定', [
-    vol('master', '主音量'),
-    vol('music', '音　樂'),
-    vol('sfx', '音　效'),
-    vol('amb', '環境音'),
+  ui.showPanel(tr('settings.title'), [
+    vol('master'),
+    vol('music'),
+    vol('sfx'),
+    vol('amb'),
     {
-      label: '畫　質',
-      value: () => qNames[S.quality],
+      label: tr('settings.quality'),
+      value: () => t(`settings.quality.${S.quality}`),
       adjust: (d) => {
         const i = Math.max(0, Math.min(2, qOrder.indexOf(S.quality) + d));
         S.quality = qOrder[i];
@@ -99,8 +102,8 @@ function settingsPanel(back) {
       },
     },
     {
-      label: '畫面震動',
-      value: () => (S.shake ? '開' : '關'),
+      label: tr('settings.shake'),
+      value: () => t(S.shake ? 'settings.on' : 'settings.off'),
       adjust: () => {
         S.shake = !S.shake;
         ui.saveSettings();
@@ -108,7 +111,7 @@ function settingsPanel(back) {
     },
     {
       // only a choice made here is stored; until then S.lang stays unset so detection keeps working
-      label: () => t('settings.language'),
+      label: tr('settings.language'),
       value: () => LANG_NAMES[lang()],
       adjust: (d) => {
         S.lang = LANGS[(LANGS.indexOf(lang()) + d + LANGS.length) % LANGS.length];
@@ -116,33 +119,37 @@ function settingsPanel(back) {
         setLang(S.lang);
       },
     },
-    { label: '返　回', action: back },
-  ], { onBack: back, note: '← → 調整　·　Esc 返回' });
+    backItem(back),
+  ], { onBack: back, note: tr('settings.note') });
+}
+
+function controlsTable() {
+  const kbd = (name) => `<kbd>${name}</kbd>`;
+  const space = kbd(t('key.space'));
+  const rows = [
+    [`${kbd('A')}${kbd('D')} / ${kbd('←')}${kbd('→')}`, 'controls.move'],
+    [`${space} / ${kbd('W')}`, 'controls.jump'],
+    [`${kbd('S')} + ${space}`, 'controls.drop'],
+    [`${kbd('Shift')} / ${kbd(t('key.mouseRight'))}`, 'controls.raise'],
+    [`${kbd('F')} / ${kbd(t('key.mouseLeft'))}`, 'controls.flare'],
+    [kbd('E'), 'controls.light'],
+    [kbd('Esc'), 'controls.pause'],
+    [kbd('M'), 'controls.mute'],
+  ];
+  return `<table class="keys">${rows.map(([keys, desc]) => `<tr><td>${keys}</td><td>${t(desc)}</td></tr>`).join('')}</table><div class="note">${t('controls.note')}</div>`;
 }
 
 function controlsPanel(back) {
-  ui.showPanel('操作說明', [{ label: '返　回', action: back }], {
-    onBack: back,
-    html: `<table class="keys">
-      <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>移動</td></tr>
-      <tr><td><kbd>空白鍵</kbd> / <kbd>W</kbd></td><td>跳躍（長按跳得更高）</td></tr>
-      <tr><td><kbd>S</kbd> + <kbd>空白鍵</kbd></td><td>從木板上落下</td></tr>
-      <tr><td><kbd>Shift</kbd> / <kbd>滑鼠右鍵</kbd></td><td>高舉提燈：照得更遠，驅退暗影，燈油消耗加快</td></tr>
-      <tr><td><kbd>F</kbd> / <kbd>滑鼠左鍵</kbd></td><td>光爆：消耗燈油，驅散周圍的暗影</td></tr>
-      <tr><td><kbd>E</kbd></td><td>點亮石燈（存檔點，補滿燈油）</td></tr>
-      <tr><td><kbd>Esc</kbd></td><td>暫停</td></tr>
-      <tr><td><kbd>M</kbd></td><td>靜音</td></tr>
-    </table><div class="note">也支援遊戲手把　·　建議戴上耳機</div>`,
-  });
+  ui.showPanel(tr('controls.title'), [backItem(back)], { onBack: back, html: controlsTable });
 }
 
 let paused = false;
 function pauseMenu() {
-  ui.showPanel('暫　停', [
-    { label: '繼　續', action: resume },
-    { label: '設　定', action: () => settingsPanel(pauseMenu) },
-    { label: '操作說明', action: () => controlsPanel(pauseMenu) },
-    { label: '回到標題', action: () => { resume(); game.fade = 1; setTimeout(() => { game.toTitle(); titleMenu(); }, 800); document.body.classList.remove('playing'); } },
+  ui.showPanel(tr('pause.title'), [
+    { label: tr('pause.resume'), action: resume },
+    { label: tr('settings.title'), action: () => settingsPanel(pauseMenu) },
+    { label: tr('controls.title'), action: () => controlsPanel(pauseMenu) },
+    { label: tr('pause.toTitle'), action: () => { resume(); game.fade = 1; setTimeout(() => { game.toTitle(); titleMenu(); }, 800); document.body.classList.remove('playing'); } },
   ], { onBack: resume });
 }
 function pause() {

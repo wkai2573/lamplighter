@@ -41,6 +41,7 @@ export class UI {
     // the title menu stays visible behind a panel opened from it, so redraw it too
     if (this.titleMenu && this.titleMenu !== this.menu) this.renderMenu(this.titleMenu);
     this.renderMenu();
+    this.renderPanelText();
   }
 
   saveSettings() {
@@ -215,11 +216,27 @@ export class UI {
     this.menu = null;
   }
 
-  showPanel(titleText, items, { onBack, note = '', html = '' } = {}) {
+  // title, html and note are functions, so a language switch can redraw the open panel in place.
+  showPanel(title, items, { onBack, note, html } = {}) {
     const box = this.panel.querySelector('.box');
-    box.innerHTML = `<h2>${titleText}</h2>${html}<div class="rows"></div>${note ? `<div class="note">${note}</div>` : ''}`;
+    box.innerHTML = '';
+    this.panelTexts = [];
+    const add = (tag, cls, text) => {
+      const e = box.appendChild(h(tag, cls));
+      if (text) this.panelTexts.push([e, text]);
+      return e;
+    };
+    add('h2', '', title);
+    if (html) add('div', '', html);
+    const rows = add('div', 'rows');
+    if (note) add('div', 'note', note);
+    this.renderPanelText();
     this.panel.classList.remove('hidden');
-    this.openMenu(box.querySelector('.rows'), items, { onBack, rowClass: 'row' });
+    this.openMenu(rows, items, { onBack, rowClass: 'row' });
+  }
+
+  renderPanelText() {
+    this.panelTexts?.forEach(([e, text]) => (e.innerHTML = text()));
   }
 
   hidePanel() {
