@@ -29,8 +29,19 @@
   var code = pick(new URLSearchParams(location.search).get('lang')) || pick(saved());
   var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
   for (var i = 0; !code && i < prefs.length; i++) code = pick(prefs[i]);
+  // Noto Serif JP is fetched only once the language becomes ja, so Chinese and English players never download it.
+  // Weights match what style.css asks for: 400 body, 600 headings, 900 the big title.
+  function jaFont() {
+    if (document.getElementById('font-ja')) return;
+    var l = document.createElement('link');
+    l.id = 'font-ja';
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;900&display=swap';
+    document.head.appendChild(l);
+  }
   window.__pageLang = function (c) {
     var p = PAGE[c];
+    if (c === 'ja') jaFont();
     document.documentElement.lang = c;
     document.title = p.title;
     var lt = document.querySelector('#loading .lt'), msg = document.querySelector('#loading .lmsg');

@@ -201,8 +201,12 @@ for (const [name, opts, lang] of [
   ['網址參數', { query: '?lang=en' }, 'en'],
   ['設定', { settings: { lang: 'ja' } }, 'ja'],
   ['瀏覽器語言', { navLangs: ['ja-JP', 'en-US'] }, 'ja'],
+  ['瀏覽器語言（中文）', { navLangs: ['zh-TW'] }, 'zh-Hant'],
 ]) {
   const { ctx, page, logs } = await open(opts);
+  const via = opts.query ? 'url' : opts.settings ? 'settings' : 'nav';
+  // the loading screen is still up while the world builds
+  await page.screenshot({ path: `shots/i18n_loading_${lang}_${via}.png` });
   await page.waitForFunction('window.__ready === true', { timeout: 90000 });
   await sleep(1500);
   const loaded = await pageState(page);
@@ -210,7 +214,7 @@ for (const [name, opts, lang] of [
   expectLoadSteps(name, loaded, lang);
   const menu = await menuTexts(page);
   check(`${name}: 標題選單`, menu[0] === EXPECT[lang].start, JSON.stringify(menu));
-  await page.screenshot({ path: `shots/i18n_title_${lang}_${opts.query ? 'url' : opts.settings ? 'settings' : 'nav'}.png` });
+  await page.screenshot({ path: `shots/i18n_title_${lang}_${via}.png` });
   check(`${name}: 無頁面錯誤`, logs.length === 0, logs.join(' | '));
   await ctx.close();
 }
@@ -265,6 +269,7 @@ for (const [name, opts, lang] of [
   check('設定面板: 語言列在返回之前', langIdx >= 0 && langIdx === before.length - 2, JSON.stringify(before));
   check('設定面板: 語言列顯示目前語言', before[langIdx]?.[1] === '繁體中文', JSON.stringify(before[langIdx]));
   expectPanel('設定面板（中文）', await panelState(page), 'settings', 'zh-Hant');
+  await page.screenshot({ path: 'shots/i18n_settings_zh-Hant.png' });
   // the language row sits right above 返回: up twice from the first row wraps to it
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
@@ -393,6 +398,11 @@ const PROMPTS = {
   ja: { light: '石灯籠に火を灯す', lighthouse: '長押しで灯台に火を灯す' },
 };
 const NAV = { 'zh-Hant': ['zh-TW'], en: ['en-US'], ja: ['ja-JP'] };
+// teleporting past a chapter start plays its card; let it fade so a screenshot shows only the hint or prompt
+const chapterGone = async (page) => {
+  await page.waitForFunction(() => +getComputedStyle(document.querySelector('.chapter')).opacity < 0.02, { timeout: 9000 }).catch(() => {});
+  await sleep(300);
+};
 
 for (const lang of ['zh-Hant', 'en', 'ja']) {
   const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV[lang] });
@@ -400,6 +410,9 @@ for (const lang of ['zh-Hant', 'en', 'ja']) {
   const first = await waitFor(() => hintState(page));
   check(`第一條操作提示（${lang}）`, JSON.stringify(first) === JSON.stringify(HINTS[lang][0][1]), JSON.stringify(first));
   if (lang === 'en') check('英文操作提示不使用全形空格', !JSON.stringify(first).includes('　'), JSON.stringify(first));
+  // shoot the HUD once the loading screen has faded out
+  await page.waitForFunction(() => !document.querySelector('#loading') || document.querySelector('#loading').classList.contains('hide'), { timeout: 10000 });
+  await sleep(1600);
   await page.screenshot({ path: `shots/i18n_hint_first_${lang}.png` });
   // teleport to the other hints in the same page
   for (const [x, want] of HINTS[lang].slice(1)) {
@@ -410,10 +423,17 @@ for (const lang of ['zh-Hant', 'en', 'ja']) {
     });
     check(`操作提示 x=${x}（${lang}）`, !!got, JSON.stringify(await hintState(page)));
     if (lang === 'en') check(`操作提示 x=${x}（en）不使用全形空格`, !JSON.stringify(want).includes('　'));
+    // the longest hint, for checking that the no-wrap row fits the screen
+    if (x === 105) {
+      await chapterGone(page);
+      await page.screenshot({ path: `shots/i18n_hint_raise_${lang}.png` });
+    }
   }
   // interaction prompts: beacon at x=56, lighthouse brazier at x=891.5
   await page.evaluate(() => window.__game.placePlayer(54.5));
   let pr = await waitFor(() => promptState(page));
+  await chapterGone(page);
+  await page.screenshot({ path: `shots/i18n_prompt_${lang}.png` });
   check(
     `點亮石燈提示（${lang}）`,
     !!pr && pr.keys.join() === 'E' && pr.text === `E${lang === 'en' ? ' ' : '　'}${PROMPTS[lang].light}`,

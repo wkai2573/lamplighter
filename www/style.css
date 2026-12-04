@@ -110,3 +110,53 @@ kbd { display: inline-block; min-width: 26px; padding: 1px 8px; margin: 0 2px; f
 @keyframes breathe { 50% { opacity: .3; } }
 
 .vignette-hurt { position: absolute; inset: 0; }
+
+/* ---------------------------------------------------------------- per-language typography
+   Everything above is the Chinese layout. English sets in Cormorant Garamond with tighter tracking,
+   since em-based tracking made for single CJK glyphs pulls Latin words apart. Japanese keeps the Chinese
+   spacing and switches to Noto Serif JP, which the inline script in index.html loads only for ja. */
+:root:lang(en) { --serif: 'Cormorant Garamond', 'Noto Serif TC', 'Times New Roman', serif; }
+:root:lang(ja) {
+  --serif: 'Noto Serif JP', 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', serif;
+  --latin: 'Cormorant Garamond', 'Noto Serif JP', 'Yu Mincho', 'YuMincho', serif;
+}
+
+/* Japanese is never set in italics; the Chinese toast keeps its slanted line */
+:lang(ja) .toast small { font-style: normal; }
+
+:lang(en) #loading .lt { letter-spacing: .12em; padding-left: .12em; }
+:lang(en) #loading .lmsg { font-size: 16px; letter-spacing: .1em; }
+
+:lang(en) #title .t-main { font-weight: 600; letter-spacing: .04em; }
+/* the subtitle is 守燈人 here: Chinese glyphs, not italic Latin */
+:lang(en) #title .t-sub { font-family: var(--serif); font-style: normal; }
+:lang(en) .menu .mi { font-size: 23px; letter-spacing: .08em; }
+:lang(en) .menu .mi.sel { letter-spacing: .14em; }
+:lang(en) #title .t-foot { font-size: 15px; letter-spacing: .06em; }
+
+:lang(en) .panel h2 { font-size: 30px; letter-spacing: .12em; }
+:lang(en) .panel .row { font-size: 20px; letter-spacing: .06em; }
+:lang(en) .panel .note { font-size: 15px; letter-spacing: .06em; }
+/* the longer English descriptions wrap, so a tighter line keeps the panel within the screen */
+:lang(en) .panel .keys { font-size: 18px; line-height: 1.9; letter-spacing: .03em; }
+
+:lang(en) .oil .lbl { font-size: 13px; letter-spacing: .2em; }
+:lang(en) .prompt { font-size: 17px; letter-spacing: .06em; }
+:lang(en) .hint { font-size: 18px; letter-spacing: .06em; }
+:lang(en) .hint .or { font-size: 15px; letter-spacing: .06em; }
+:lang(en) .narr p { font-size: clamp(20px, 1.75vw, 27px); letter-spacing: .06em; }
+
+:lang(en) .chapter .c-num { font-size: 17px; letter-spacing: .3em; padding-left: .3em; }
+:lang(en) .chapter .c-name { letter-spacing: .06em; padding-left: .06em; }
+
+:lang(en) .toast { font-size: 16px; letter-spacing: .08em; }
+:lang(en) .toast small { font-size: 15px; letter-spacing: .08em; }
+
+:lang(en) .death { font-size: 28px; letter-spacing: .4em; padding-left: .4em; }
+:lang(en) .ending p { font-size: clamp(20px, 1.8vw, 27px); letter-spacing: .06em; }
+
+:lang(en) .credits .c-t { font-weight: 600; letter-spacing: .06em; padding-left: .06em; }
+:lang(en) .credits .c-s { font-family: var(--serif); font-style: normal; }
+:lang(en) .credits .stats small { font-size: 15px; letter-spacing: .12em; }
+:lang(en) .credits .c-line { font-size: 16px; letter-spacing: .08em; }
+:lang(en) .credits .c-go { font-size: 17px; letter-spacing: .1em; }
