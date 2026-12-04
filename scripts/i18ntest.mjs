@@ -185,6 +185,17 @@ async function choose(page, index) {
   await sleep(500);
 }
 
+// every message build() shows, in order; the static first line set by the inline script comes before these
+const LOAD_STEPS = {
+  'zh-Hant': ['整理山路……', '種下松林……', '搭起木橋……', '引來潮水……', '喚醒螢火……', '點燃燈芯……', '準備旅程……'],
+  en: ['Clearing the mountain path…', 'Planting the pine woods…', 'Raising the wooden bridge…', 'Drawing in the tide…', 'Waking the fireflies…', 'Lighting the wick…', 'Preparing the journey…'],
+  ja: ['山道を整える……', '松林を植える……', '木の橋を架ける……', '潮を呼び込む……', '蛍を目覚めさせる……', '灯芯に火をともす……', '旅支度をととのえる……'],
+};
+function expectLoadSteps(name, s, lang) {
+  const steps = s.lmsg.slice(-LOAD_STEPS[lang].length);
+  check(`${name}: 載入過程各段訊息`, JSON.stringify(steps) === JSON.stringify(LOAD_STEPS[lang]), JSON.stringify(s.lmsg));
+}
+
 // ---------------------------------------------------------------- three ways in, with full load
 for (const [name, opts, lang] of [
   ['網址參數', { query: '?lang=en' }, 'en'],
@@ -194,7 +205,9 @@ for (const [name, opts, lang] of [
   const { ctx, page, logs } = await open(opts);
   await page.waitForFunction('window.__ready === true', { timeout: 90000 });
   await sleep(1500);
-  expectLang(name, await pageState(page), lang);
+  const loaded = await pageState(page);
+  expectLang(name, loaded, lang);
+  expectLoadSteps(name, loaded, lang);
   const menu = await menuTexts(page);
   check(`${name}: 標題選單`, menu[0] === EXPECT[lang].start, JSON.stringify(menu));
   await page.screenshot({ path: `shots/i18n_title_${lang}_${opts.query ? 'url' : opts.settings ? 'settings' : 'nav'}.png` });
@@ -812,6 +825,107 @@ for (const lang of ['en', 'ja']) {
     check(`暫停切換語言: 回到遊戲後燈油標籤仍為 ${lang}`, (await oilLabel(page)) === OIL[lang], await oilLabel(page));
   }
   check('暫停切換語言（燈油標籤）: 無頁面錯誤', logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------- ending and credits
+const ENDING = {
+  'zh-Hant': ['光越過海面，照向每一條回家的路。', '長夜，終於過去了。', '守燈人放下提燈，靜靜看著日出。'],
+  en: ['The light crosses the sea, toward every road home.', 'The long night is over at last.', 'The Lamplighter sets down the lantern and quietly watches the sunrise.'],
+  ja: ['光は海を越え、すべての帰り道を照らしていく。', '長い夜が、ようやく明けた。', '灯守りはランタンを置き、静かに日の出を見つめた。'],
+};
+const CREDITS = {
+  'zh-Hant': {
+    title: '守燈人', sub: 'The Lamplighter',
+    labels: ['旅程時間', '收集螢火', '點亮石燈', '燈火熄滅'],
+    line: '一切畫面與聲音皆由程式即時生成Three.js · Web Audio',
+    go: '感謝遊玩　·　按任意鍵回到標題',
+  },
+  en: {
+    title: 'The Lamplighter', sub: '守燈人',
+    labels: ['Journey Time', 'Fireflies', 'Lanterns Lit', 'Lights Out'],
+    line: 'Every sight and sound is generated live by codeThree.js · Web Audio',
+    go: 'Thanks for playing · Press any key to return to the title',
+  },
+  ja: {
+    title: '灯守り', sub: 'The Lamplighter',
+    labels: ['旅の時間', '集めた蛍', '灯した石灯籠', '灯が消えた'],
+    line: '映像と音はすべてプログラムがリアルタイムに生成Three.js · Web Audio',
+    go: '遊んでくれてありがとう　·　何かキーを押すとタイトルへ',
+  },
+};
+const endingState = (page) =>
+  page.$$eval('.ending p', (ps) => ps.map((p) => ({ text: p.textContent, on: p.classList.contains('on') })));
+const creditsState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.credits');
+    if (!el || el.classList.contains('hidden')) return null;
+    const text = (s) => el.querySelector(s).textContent;
+    return {
+      title: text('.c-t'), sub: text('.c-s'),
+      labels: [...el.querySelectorAll('.stats small')].map((s) => s.textContent),
+      line: text('.c-line'), go: text('.c-go'),
+    };
+  });
+// jumps the ending's own clock forward so the test need not sit through the whole sequence
+const endingAt = (page, sec) => page.evaluate((s) => (window.__game.ending.t = s), sec);
+
+for (const lang of ['zh-Hant', 'en', 'ja']) {
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV[lang] });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  await page.evaluate(() => {
+    window.__game.placePlayer(891);
+    window.__game.beginEnding();
+  });
+  await endingAt(page, 6.9);
+  const all = await waitFor(async () => {
+    const s = await endingState(page);
+    return s.length && s.every((l) => l.on) ? s : null;
+  }, 15000);
+  const lines = (await endingState(page)).map((l) => l.text);
+  check(`結尾三行（${lang}）`, !!all && JSON.stringify(lines) === JSON.stringify(ENDING[lang]), JSON.stringify(lines));
+  if (lang === 'en') check('結尾（en）不使用全形空格', !lines.join('').includes('　'), JSON.stringify(lines));
+  await sleep(2600); // the last line's fade-in
+  await page.screenshot({ path: `shots/i18n_ending_${lang}.png` });
+  await endingAt(page, 27.5);
+  const cr = await waitFor(() => creditsState(page), 5000);
+  check(`製作名單（${lang}）`, JSON.stringify(cr) === JSON.stringify(CREDITS[lang]), JSON.stringify(cr));
+  if (lang === 'en') check('製作名單（en）不使用全形空格', !!cr && !JSON.stringify(cr).includes('　'), JSON.stringify(cr));
+  await sleep(3200); // the credits fade-in
+  await page.screenshot({ path: `shots/i18n_credits_${lang}.png` });
+  check(`結尾與製作名單: 無頁面錯誤（${lang}）`, logs.length === 0, logs.join(' | '));
+  await ctx.close();
+}
+
+// optional per-line seconds on ending lines; without one the fixed step applies
+{
+  const { ctx, page, logs } = await open({ query: '?skip=1', navLangs: NAV.ja });
+  await page.waitForFunction('window.__ready === true', { timeout: 90000 });
+  const secondOn = async (first) => {
+    await page.evaluate((l) => window.__game.ui.endingText([l, 'ending.2'], 3.6), first);
+    await sleep(1500);
+    return (await endingState(page))[1]?.on;
+  };
+  check('結尾秒數預設: 1.5 秒時第二行尚未顯示', (await secondOn('ending.1')) === false);
+  await sleep(3000);
+  check('結尾秒數預設: 4.5 秒時第二行已顯示', (await endingState(page))[1]?.on === true);
+  check('結尾秒數覆寫（數字）: 第二行提前顯示', (await secondOn({ key: 'ending.1', dur: 0.4 })) === true);
+  check('結尾秒數覆寫（指定其他語言）: 沿用預設秒數', (await secondOn({ key: 'ending.1', dur: { en: 0.4 } })) === false);
+  check('結尾秒數覆寫（指定目前語言）: 第二行提前顯示', (await secondOn({ key: 'ending.1', dur: { ja: 0.4 } })) === true);
+  // a longer line pushes the fade-out and the credits back by the same amount
+  await page.evaluate(() => {
+    const ui = window.__game.ui, show = ui.endingText.bind(ui);
+    ui.endingText = ([first, ...rest], gap) => show([{ key: first, dur: gap + 10 }, ...rest], gap);
+    window.__game.beginEnding();
+  });
+  await endingAt(page, 6.9);
+  await waitFor(async () => (await page.evaluate(() => window.__game.ending.stage)) === 3, 5000);
+  await endingAt(page, 28);
+  await sleep(500);
+  check('結尾秒數覆寫: 淡出與製作名單順延', (await page.evaluate(() => window.__game.ending.stage)) === 3 && !(await creditsState(page)));
+  await endingAt(page, 37.5);
+  check('結尾秒數覆寫: 順延後仍進入製作名單', !!(await waitFor(() => creditsState(page), 5000)));
+  check('結尾秒數: 無頁面錯誤', logs.length === 0, logs.join(' | '));
   await ctx.close();
 }
 

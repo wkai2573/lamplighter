@@ -101,4 +101,24 @@ export default {
   'toast.muted': 'ミュート',
   'toast.unmuted': 'ミュート解除',
   'toast.quality': '画質を自動調整しました',
+
+  'load.trail': '山道を整える……',
+  'load.pines': '松林を植える……',
+  'load.bridge': '木の橋を架ける……',
+  'load.tide': '潮を呼び込む……',
+  'load.fireflies': '蛍を目覚めさせる……',
+  'load.wick': '灯芯に火をともす……',
+  'load.journey': '旅支度をととのえる……',
+  'load.failed': '読み込みに失敗しました：{error}',
+
+  'ending.1': '光は海を越え、すべての帰り道を照らしていく。',
+  'ending.2': '長い夜が、ようやく明けた。',
+  'ending.3': '灯守りはランタンを置き、静かに日の出を見つめた。',
+
+  'credits.time': '旅の時間',
+  'credits.fireflies': '集めた蛍',
+  'credits.beacons': '灯した石灯籠',
+  'credits.deaths': '灯が消えた',
+  'credits.generated': '映像と音はすべてプログラムがリアルタイムに生成',
+  'credits.thanks': '遊んでくれてありがとう　·　何かキーを押すとタイトルへ',
 };

@@ -102,4 +102,24 @@ export default {
   'toast.muted': 'Muted',
   'toast.unmuted': 'Sound on',
   'toast.quality': 'Graphics adjusted automatically',
+
+  'load.trail': 'Clearing the mountain path…',
+  'load.pines': 'Planting the pine woods…',
+  'load.bridge': 'Raising the wooden bridge…',
+  'load.tide': 'Drawing in the tide…',
+  'load.fireflies': 'Waking the fireflies…',
+  'load.wick': 'Lighting the wick…',
+  'load.journey': 'Preparing the journey…',
+  'load.failed': 'Failed to load: {error}',
+
+  'ending.1': 'The light crosses the sea, toward every road home.',
+  'ending.2': 'The long night is over at last.',
+  'ending.3': 'The Lamplighter sets down the lantern and quietly watches the sunrise.',
+
+  'credits.time': 'Journey Time',
+  'credits.fireflies': 'Fireflies',
+  'credits.beacons': 'Lanterns Lit',
+  'credits.deaths': 'Lights Out',
+  'credits.generated': 'Every sight and sound is generated live by code',
+  'credits.thanks': 'Thanks for playing · Press any key to return to the title',
 };

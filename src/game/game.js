@@ -43,11 +43,11 @@ export class Game {
       await new Promise((r) => setTimeout(r, 16));
     };
     this.atm = new Atmosphere();
-    await step(0.1, '整理山路……');
+    await step(0.1, t('load.trail'));
     buildTerrain(scene);
-    await step(0.3, '種下松林……');
+    await step(0.3, t('load.pines'));
     buildFlora(scene);
-    await step(0.5, '搭起木橋……');
+    await step(0.5, t('load.bridge'));
     this.input = new Input();
     this.col = new Collision();
     const st = buildStructures(scene, this.col);
@@ -56,7 +56,7 @@ export class Game {
     this.crystals = buildCrystals(scene, this.col);
     buildCaveDecor(scene);
     this.lighthouse = buildLighthouse(scene);
-    await step(0.65, '引來潮水……');
+    await step(0.65, t('load.tide'));
     const q = this.engine.q;
     this.waters = WATER.map((w) => new Water(scene, {
       x0: w.x0 - 1, x1: w.x1 + 1, z0: w.kind === 'pool' ? -7 : -70, z1: 16, y: w.y, res: q.reflections,
@@ -67,7 +67,7 @@ export class Game {
     this.engine.onResize = (w, h) => this.waters.forEach((wt) => wt.resize(w, h));
     this.engine.onQuality = (qq) => this.waters.forEach((wt) => wt.resize(innerWidth, innerHeight, qq.reflections));
 
-    await step(0.75, '喚醒螢火……');
+    await step(0.75, t('load.fireflies'));
     this.player = new Player(this.col);
     this.hero = new Character(scene);
     this.rig = new CameraRig(this.engine.camera);
@@ -100,7 +100,7 @@ export class Game {
     scene.add(this.flareLight);
     this.flareK = 0;
 
-    await step(0.9, '點燃燈芯……');
+    await step(0.9, t('load.wick'));
     this.resetProgress();
     this.placePlayer(this.params.has('x') ? parseFloat(this.params.get('x')) : -1.2);
     // warm up every shader & render target so the journey never hitches:
@@ -114,7 +114,7 @@ export class Game {
       this.placePlayer(x);
       this.update(0.016);
       this.render();
-      await step(0.9 + (i / spots.length) * 0.1, '準備旅程……');
+      await step(0.9 + (i / spots.length) * 0.1, t('load.journey'));
     }
     this.resetProgress();
     this.placePlayer(-1.2);
@@ -683,13 +683,14 @@ export class Game {
     }
     if (t > 7 && E.stage === 2) {
       E.stage = 3;
-      this.ui.endingText(['光越過海面，照向每一條回家的路。', '長夜，終於過去了。', '守燈人放下提燈，靜靜看著日出。'], 3.6);
+      // seconds a line adds or saves by overriding its step; the fade-out and credits move with it
+      E.extra = this.ui.endingText(['ending.1', 'ending.2', 'ending.3'], 3.6);
     }
-    if (t > 24 && E.stage === 3) {
+    if (E.stage === 3 && t > 24 + E.extra) {
       E.stage = 4;
       this.fade = 1;
     }
-    if (t > 27 && E.stage === 4) {
+    if (E.stage === 4 && t > 27 + E.extra) {
       E.stage = 5;
       this.ui.hideEndingText();
       this.state = 'credits';

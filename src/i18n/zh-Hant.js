@@ -102,4 +102,24 @@ export default {
   'toast.muted': '靜音',
   'toast.unmuted': '聲音開啟',
   'toast.quality': '畫質已自動調整',
+
+  'load.trail': '整理山路……',
+  'load.pines': '種下松林……',
+  'load.bridge': '搭起木橋……',
+  'load.tide': '引來潮水……',
+  'load.fireflies': '喚醒螢火……',
+  'load.wick': '點燃燈芯……',
+  'load.journey': '準備旅程……',
+  'load.failed': '載入失敗：{error}',
+
+  'ending.1': '光越過海面，照向每一條回家的路。',
+  'ending.2': '長夜，終於過去了。',
+  'ending.3': '守燈人放下提燈，靜靜看著日出。',
+
+  'credits.time': '旅程時間',
+  'credits.fireflies': '收集螢火',
+  'credits.beacons': '點亮石燈',
+  'credits.deaths': '燈火熄滅',
+  'credits.generated': '一切畫面與聲音皆由程式即時生成',
+  'credits.thanks': '感謝遊玩　·　按任意鍵回到標題',
 };

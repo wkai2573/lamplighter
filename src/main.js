@@ -246,5 +246,5 @@ game.onCreditsDone = () => {
   });
 })().catch((e) => {
   console.error(e);
-  $('#loading .lmsg').textContent = '載入失敗：' + e.message;
+  $('#loading .lmsg').textContent = t('load.failed', { error: e.message });
 });

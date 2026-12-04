@@ -16,6 +16,14 @@ const LANTERN_SVG = `<svg viewBox="0 0 30 44"><defs><radialGradient id="lg" cx="
 <path class="fl" d="M15 17 Q18 22 15 26 Q12 22 15 17Z" fill="#fff0c8"/>
 <rect x="7.5" y="32" width="15" height="3" fill="#3a3028" stroke="#6d5d4a" stroke-width=".8"/></svg>`;
 
+// A timed line is a string-table key, or { key, dur } where the optional `dur` (seconds, or { [lang]: sec })
+// overrides the fixed per-line step when a translation needs more time to read.
+function timedLine(line, step) {
+  const spec = typeof line === 'string' ? { key: line } : line;
+  const dur = typeof spec.dur === 'number' ? spec.dur : spec.dur?.[lang()];
+  return { text: t(spec.key), dur: dur ?? step };
+}
+
 export class UI {
   constructor(root) {
     this.root = root;
@@ -324,18 +332,15 @@ export class UI {
     this._toastT = setTimeout(() => this.toastEl.classList.add('hidden'), dur * 1000);
   }
 
-  // Each line is a string-table key, or { key, dur } where optional `dur` (seconds, or { [lang]: sec })
-  // overrides the fixed 1.9s per-line step when a translation needs more time to read.
+  // lines: timed lines (see timedLine), 1.9s apart unless a line overrides it.
   narrate(lines) {
     this._clearNarrTimers();
     this.narrEl.innerHTML = '';
-    const cur = lang();
     const entries = lines.map((l) => {
-      const spec = typeof l === 'string' ? { key: l } : l;
-      const dur = typeof spec.dur === 'number' ? spec.dur : spec.dur?.[cur];
-      const p = h('p', '', t(spec.key));
+      const { text, dur } = timedLine(l, 1.9);
+      const p = h('p', '', text);
       this.narrEl.appendChild(p);
-      return { p, dur: dur ?? 1.9 };
+      return { p, dur };
     });
     let delay = 300;
     this._narrTs = entries.map(({ p, dur }) => {
@@ -368,16 +373,21 @@ export class UI {
     this.deathEl.classList.toggle('hidden', !show);
   }
 
-  endingText(lines, gap = 3.2) {
+  // lines: timed lines (see timedLine), `gap` seconds apart unless a line overrides it.
+  // Returns how many seconds the overrides add to the whole sequence.
+  endingText(lines, gap) {
     this.endingEl.innerHTML = '';
     this.endingEl.classList.remove('hidden');
-    const ps = lines.map((l) => {
-      const p = h('p', '', l);
+    let delay = 500, extra = 0;
+    for (const l of lines) {
+      const { text, dur } = timedLine(l, gap);
+      const p = h('p', '', text);
       this.endingEl.appendChild(p);
-      return p;
-    });
-    ps.forEach((p, i) => setTimeout(() => p.classList.add('on'), 500 + i * gap * 1000));
-    return 500 + lines.length * gap * 1000;
+      setTimeout(() => p.classList.add('on'), delay);
+      delay += dur * 1000;
+      extra += dur - gap;
+    }
+    return extra;
   }
 
   hideEndingText() {
@@ -387,15 +397,15 @@ export class UI {
   showCredits(stats, onDone) {
     const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     this.credits.innerHTML = `
-      <div class="c-t">守燈人</div><div class="c-s">The Lamplighter</div>
+      <div class="c-t">${t('title.main')}</div><div class="c-s">${t('title.sub')}</div>
       <div class="stats">
-        <div>${fmt(stats.time)}<small>旅程時間</small></div>
-        <div>${stats.fireflies}<small>收集螢火</small></div>
-        <div>${stats.beacons} / ${stats.beaconTotal}<small>點亮石燈</small></div>
-        <div>${stats.deaths}<small>燈火熄滅</small></div>
+        <div>${fmt(stats.time)}<small>${t('credits.time')}</small></div>
+        <div>${stats.fireflies}<small>${t('credits.fireflies')}</small></div>
+        <div>${stats.beacons} / ${stats.beaconTotal}<small>${t('credits.beacons')}</small></div>
+        <div>${stats.deaths}<small>${t('credits.deaths')}</small></div>
       </div>
-      <div class="c-line">一切畫面與聲音皆由程式即時生成<br>Three.js · Web Audio</div>
-      <div class="c-go">感謝遊玩　·　按任意鍵回到標題</div>`;
+      <div class="c-line">${t('credits.generated')}<br>Three.js · Web Audio</div>
+      <div class="c-go">${t('credits.thanks')}</div>`;
     this.credits.classList.remove('hidden');
     setTimeout(() => {
       const done = () => {
