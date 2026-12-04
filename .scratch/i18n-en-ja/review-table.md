@@ -47,9 +47,9 @@
 | `controls.move` | 移動 | Move | 移動 | src/main.js:130 |
 | `controls.jump` | 跳躍（長按跳得更高） | Jump (hold to jump higher) | ジャンプ（長押しで高く跳ぶ） | src/main.js:131 |
 | `controls.drop` | 從木板上落下 | Drop down through planks | 板の足場から降りる | src/main.js:132 |
-| `controls.raise` | 高舉提燈：照得更遠，驅退暗影，燈油消耗加快 | Raise the lantern: reaches farther, repels Shadows, burns more oil | ランタンを掲げる：遠くまで照らして影を退けるが、油の減りが速くなる | src/main.js:133 |
-| `controls.flare` | 光爆：消耗燈油，驅散周圍的暗影 | Flare: burn oil, scatter Shadows | 閃光：油を使い、周りの影を追い払う | src/main.js:134 |
-| `controls.light` | 點亮石燈（存檔點，補滿燈油） | Light a stone lantern (saves progress, refills oil) | 石灯籠に火を灯す（記録と油の補充） | src/main.js:135 |
+| `controls.raise` | 高舉提燈：照得更遠，驅退暗影，燈油消耗加快 | Raise the lantern: reaches farther, repels the Shadows, burns more oil | ランタンを掲げる：遠くまで照らして影を退けるが、油の減りが速くなる | src/main.js:133 |
+| `controls.flare` | 光爆：消耗燈油，驅散周圍的暗影 | Flare: burn oil, scatter the Shadows | 閃光：油を使い、周りの影を追い払う | src/main.js:134 |
+| `controls.light` | 點亮石燈（存檔點，補滿燈油） | Light a stone lantern (saves game, refills oil) | 石灯籠に火を灯す（記録と油の補充） | src/main.js:135 |
 | `controls.pause` | 暫停 | Pause | 一時停止 | src/main.js:136 |
 | `controls.mute` | 靜音 | Mute | ミュート | src/main.js:137 |
 | `controls.note` | 也支援遊戲手把　·　建議戴上耳機 | Gamepad supported · Headphones recommended | ゲームパッドにも対応　·　ヘッドホン推奨 | src/main.js:139 |
